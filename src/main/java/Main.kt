@@ -1,0 +1,376 @@
+@file:OptIn(ExperimentalMaterial3Api::class,ExperimentalMaterial3ExpressiveApi::class)
+package br.com.frenchdiag.gauge
+import android.Manifest
+import android.os.Bundle
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.activity.compose.*
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Estado da verificação de Wi-Fi: só é "ok" quando o gauge responde ao handshake. */
+data class WifiState(val ok:Boolean,val ssid:String?,val ip:String?,val signal:Int?,val version:String?,val freeBytes:Int?,val problem:String?,val hint:String?)
+
+class Main:Base(){
+ private val uiScope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+ override fun onDestroy(){uiScope.cancel();super.onDestroy()}
+ private var image by mutableStateOf<ByteArray?>(null)
+ private var filename by mutableStateOf("")
+ private var otaText by mutableStateOf("Conecte à rede Gauge-Setup e mantenha a conexão sem internet.")
+ private var working by mutableStateOf(false)
+ private var percent by mutableIntStateOf(-1)
+ private var sentBytes by mutableLongStateOf(0L)
+ private var totalBytes by mutableLongStateOf(0L)
+ private var otaStage by mutableStateOf("")
+ private var otaDone by mutableStateOf(false)
+ private var fileSha by mutableStateOf("")
+ private var wifiState by mutableStateOf<WifiState?>(null)
+ private var wifiChecking by mutableStateOf(false)
+ private val locationPermission=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()){granted->if(granted)refreshWifi()}
+ private fun formatBytes(n:Long):String=if(n<1024)"$n B" else if(n<1024*1024)"%.0f KB".format(n/1024.0) else "%.1f MB".format(n/(1024.0*1024.0))
+ /** Verifica de verdade a conexão: rede Wi-Fi ativa, IP na faixa 192.168.4.x e handshake GET /ota respondendo com o marcador do gauge. O SSID só aparece se a permissão de localização estiver concedida (exigência do Android 10+); sem ela, o handshake continua sendo a prova da conexão. */
+ private suspend fun checkWifi():WifiState=withContext(Dispatchers.IO){
+  try{
+   val cm=getSystemService(android.net.ConnectivityManager::class.java)
+   val wifi=cm.allNetworks.firstOrNull{cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true}
+    ?:return@withContext WifiState(false,null,null,null,null,null,"Sem Wi-Fi","Conecte o celular a uma rede Wi-Fi.")
+   val wm=applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+   val info=wm?.connectionInfo
+   val ssid=info?.ssid?.trim('"')?.takeIf{it.isNotEmpty()&&it!="<unknown ssid>"}
+   val signal=info?.rssi
+   val ip=cm.getLinkProperties(wifi)?.linkAddresses?.firstOrNull{it.address.hostAddress?.startsWith("192.168.4.")==true}?.address?.hostAddress
+   if(ip==null)return@withContext WifiState(false,ssid,null,signal,null,null,"Rede diferente da Gauge-Setup","Conecte à rede Gauge-Setup usando a senha da tela do gauge. O IP do celular precisa estar na faixa 192.168.4.x.")
+   val gauge=try{
+    Ota.probe{wifi.openConnection(java.net.URL(Ota.gaugeHost+"/ota")) as java.net.HttpURLConnection}
+   }catch(e:IllegalArgumentException){
+    return@withContext WifiState(false,ssid,ip,signal,null,null,e.message?:"Gauge não respondeu","Confira se o gauge está no modo Wi-Fi / Android.")
+   }catch(e:Exception){
+    return@withContext WifiState(false,ssid,ip,signal,null,null,"Gauge não respondeu","Confira se o gauge está no modo Wi-Fi / Android e tente de novo.")
+   }
+   WifiState(true,ssid,ip,signal,gauge.version,gauge.freeBytes,null,null)
+  }catch(e:Exception){
+   WifiState(false,null,null,null,null,null,"Não foi possível verificar","Confira a rede Wi-Fi e tente de novo.")
+  }
+ }
+ private fun refreshWifi(){
+  if(wifiChecking)return
+  wifiChecking=true
+  uiScope.launch{wifiState=checkWifi();wifiChecking=false}
+ }
+ private fun task(f:suspend()->String){
+   if(working)return
+   working=true;percent=-1;otaText="Aguarde…";otaDone=false;otaStage="";sentBytes=0;totalBytes=0
+   window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+   uiScope.launch{
+    val result=try{withContext(Dispatchers.IO){f()}}catch(e:IllegalArgumentException){e.message?:"Arquivo incompatível"}catch(e:Exception){"Sem confirmação. Confira o visor e a rede Wi-Fi antes de tentar novamente."}
+    otaText=result;working=false;window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+   }
+ }
+ private val filePicker=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){uri->
+   if(uri!=null){
+    image=null;filename="";fileSha=""
+    task{
+     val name=contentResolver.query(uri,arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),null,null,null)?.use{if(it.moveToFirst())it.getString(0) else null}?:"Firmware"
+     val bytes=contentResolver.openInputStream(uri)!!.use{Ota.image(it)}
+     runOnUiThread{image=bytes;filename=name;fileSha=Ota.shortHash(bytes)}
+     "Integridade conferida. Instale somente arquivos de origem confiável."
+    }
+   }
+ }
+ private fun sendFirmware(bin:ByteArray?)=task{
+   val cm=getSystemService(android.net.ConnectivityManager::class.java)
+   val wifi=cm.allNetworks.firstOrNull{cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true}?:throw IllegalArgumentException("Conecte ao Wi-Fi Gauge-Setup.")
+   sentBytes=0;totalBytes=bin?.size?.toLong()?:0
+   val result=Ota.transfer({wifi.openConnection(java.net.URL(Ota.gaugeHost+"/ota")) as java.net.HttpURLConnection},bin,
+    {p->runOnUiThread{percent=p}},
+    {sent,total->runOnUiThread{sentBytes=sent;totalBytes=total}},
+    {stage->runOnUiThread{otaStage=when(stage){Ota.Stage.UPLOADING->"Enviando…";Ota.Stage.VALIDATING->"Validando no ESP32…";Ota.Stage.DONE->"Gravação confirmada"}}})
+   if(bin!=null)runOnUiThread{otaDone=true}
+   result
+ }
+ /** Cartão de status do Wi-Fi, sempre visível nas abas Gauge e Firmware. Verde só quando o gauge respondeu ao handshake; vermelho com o que falta fazer. */
+ @Composable fun WifiStatusCard(){
+   val w=wifiState
+   val ok=w?.ok==true
+   Surface(shape=RoundedCornerShape(20.dp),color=if(ok)Color(0xff1d3a12) else MaterialTheme.colorScheme.errorContainer){
+     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+      Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+       Icon(if(ok)Icons.Rounded.Wifi else Icons.Rounded.WifiOff,null,tint=if(ok)Color(0xffc0dc0b) else MaterialTheme.colorScheme.onErrorContainer)
+       Text(if(ok)"Conectado à Gauge-Setup" else "Wi-Fi não confirmado",fontWeight=FontWeight.Bold,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer,modifier=Modifier.weight(1f))
+       if(wifiChecking)CircularProgressIndicator(Modifier.size(20.dp)) else TextButton(onClick={refreshWifi()},modifier=Modifier.height(48.dp)){Text("Verificar")}
+      }
+      if(w==null)Text("Toque em Verificar para confirmar a conexão com o gauge.",style=MaterialTheme.typography.bodyMedium)
+      else{
+       if(w.ssid!=null)Text("Rede: ${w.ssid}"+(w.signal?.let{" • sinal $it dBm"}?:""),style=MaterialTheme.typography.bodyMedium,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer)
+       else Text("Nome da rede (SSID) não visível — o Android só mostra com a permissão de localização.",style=MaterialTheme.typography.bodyMedium,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer)
+       if(w.ip!=null)Text("IP do celular: ${w.ip}",style=MaterialTheme.typography.bodyMedium,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer)
+       if(w.version!=null&&w.freeBytes!=null)Text("Gauge: ${w.version} • ${w.freeBytes/1024} KiB livres",style=MaterialTheme.typography.bodyMedium,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer)
+       if(w.problem!=null){Text(w.problem,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onErrorContainer);if(w.hint!=null)Text(w.hint,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onErrorContainer)}
+      }
+      if(w?.ssid==null&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
+       TextButton(onClick={locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)},modifier=Modifier.height(48.dp)){Text("Permitir localização para ver o SSID")}
+     }
+   }
+ }
+ @Composable fun Firmware(){
+   BackHandler(enabled=working){}
+   Text("Na G5, instale a G6 uma vez por USB. Para as próximas versões, abra Wi-Fi / Android no manômetro e selecione aqui o arquivo OTA .bin.")
+   WifiStatusCard()
+   Surface(shape=RoundedCornerShape(26.dp),color=MaterialTheme.colorScheme.primaryContainer){
+     Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+      Text(otaText,style=MaterialTheme.typography.titleMedium)
+      if(working){
+       if(percent<0)LinearProgressIndicator() else LinearProgressIndicator(progress={percent/100f})
+       if(percent>=0)Text("Enviando • $percent% — ${formatBytes(sentBytes)} de ${formatBytes(totalBytes)}")
+       if(otaStage.isNotEmpty())Text(otaStage,style=MaterialTheme.typography.bodyMedium)
+      }
+      if(otaDone){
+       Text("✓ Enviado  ✓ Validado no ESP32  ✓ Gravado — reiniciando",fontWeight=FontWeight.SemiBold)
+       Text("Confira a versão após o reinício. Se o gauge não reiniciar, confira o visor antes de tentar de novo — não repita o envio às cegas.",style=MaterialTheme.typography.bodyMedium)
+       Button(onClick={refreshWifi()},modifier=Modifier.height(48.dp)){Text("Consultar versão novamente")}
+      }
+     }
+   }
+   if(!working){
+    tile(Icons.Rounded.Wifi,"Abrir Wi-Fi","Gauge-Setup"){startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))}
+    tile(Icons.Rounded.Memory,"Consultar versão instalada","Toque para verificar a conexão"){refreshWifi()}
+    tile(Icons.Rounded.Folder,"Selecionar firmware OTA",filename){filePicker.launch(arrayOf("*/*"))}
+   }
+   val bin=image
+   if(bin!=null){
+    Surface(shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surfaceContainer){
+     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+      Text("Arquivo selecionado",fontWeight=FontWeight.Bold)
+      Text(filename)
+      Text("Tamanho: ${formatBytes(bin.size.toLong())}")
+      Text("SHA-256: $fileSha…")
+      val g=wifiState
+      if(g?.ok==true&&g.freeBytes!=null){
+       val free=g.freeBytes
+       Text("Instalado no gauge: ${g.version} • ${free/1024} KiB livres")
+       Text(if(bin.size<=free)"✓ O arquivo cabe no gauge." else "✗ Arquivo maior que o espaço livre no gauge.",color=if(bin.size<=free)Color(0xff7fb800) else MaterialTheme.colorScheme.error,fontWeight=FontWeight.SemiBold)
+      }else Text("Versão instalada desconhecida — verifique a conexão Wi-Fi antes de enviar.")
+     }
+    }
+   }
+   Text("Mantenha o Gauge alimentado, o app aberto e o celular próximo até a confirmação.")
+   val wifiOk=wifiState?.ok==true
+   Button(onClick={if(bin!=null)ask("Instalar $filename no Gauge?\n\nTamanho: ${formatBytes(bin.size.toLong())}\nSHA-256: $fileSha…\nVersão instalada: ${wifiState?.version?:"desconhecida"}\nEspaço livre: ${wifiState?.freeBytes?.let{"${it/1024} KiB"}?:"desconhecido"}\n\nO Gauge reiniciará após validar a gravação."){sendFirmware(bin)}},enabled=bin!=null&&!working&&!busy&&wifiOk,modifier=Modifier.fillMaxWidth().height(56.dp)){Text("Enviar firmware")}
+   if(bin!=null&&!wifiOk)Text("Envio bloqueado: confirme a conexão com a rede Gauge-Setup no cartão acima. O botão só libera quando o gauge responde ao handshake.",color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodyMedium)
+ }
+ private var rev by mutableIntStateOf(0)
+ private var tab by mutableIntStateOf(0)
+ private var slot by mutableIntStateOf(0)
+ private var sheet by mutableStateOf<String?>(null)
+ private var options=listOf<String>()
+ private var selected=0
+ private var choose:(Int)->Unit={}
+ private var question by mutableStateOf<String?>(null)
+ private var action:()->Unit={}
+ override fun show(keep:Boolean){rev++;save()}
+ private fun ask(s:String,f:()->Unit){action=f;question=s}
+ private fun pick(s:String,o:List<String>,i:Int,f:(Int)->Unit){options=o;selected=i;choose=f;sheet=s}
+ /** Troca de perfil com o gauge (ler/enviar as dez telas) via coroutines com o escopo da Activity, cancelado no onDestroy. Mesma lógica do sync() anterior, sem Thread crua. */
+ private fun sync(send:Boolean){
+   if(busy)return
+   if(send){
+    try{validate()}catch(e:Exception){
+     android.app.AlertDialog.Builder(this).setMessage("Confira as escalas, os limites numéricos e mantenha uma tela visível. O início deve ser menor que o fim.").show()
+     return
+    }
+   }
+   val body=pack()
+   busy=true
+   status="Comunicando com o Gauge…"
+   show(false)
+   uiScope.launch{
+    val result=runCatching{
+     withContext(Dispatchers.IO){
+      val cm=getSystemService(android.net.ConnectivityManager::class.java)
+      var wifi:android.net.Network?=null
+      for(n in cm.allNetworks){
+       val cap=cm.getNetworkCapabilities(n)
+       if(cap!=null&&cap.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))wifi=n
+      }
+      val w=wifi?:throw java.io.IOException()
+      val h=w.openConnection(java.net.URL(Ota.gaugeHost+"/g5")) as java.net.HttpURLConnection
+      h.instanceFollowRedirects=false
+      h.connectTimeout=4000
+      h.readTimeout=5000
+      h.setRequestProperty("X-Gauge","5")
+      if(send){
+       h.doOutput=true
+       h.setRequestProperty("Content-Type","text/plain")
+       h.outputStream.use{it.write(body.toByteArray(Charsets.UTF_8))}
+      }
+      val r=h.inputStream.bufferedReader().use{it.readText()}
+      h.disconnect()
+      r
+     }
+    }
+    result.onSuccess{r->
+     try{
+      if(send){
+       if(r!="OK")throw IllegalArgumentException()
+       status="Salvo! Clique no encoder para reiniciar."
+      }else{
+       load(r)
+       status="Perfil lido do Gauge."
+      }
+     }catch(e:Exception){
+      status="Resposta incompatível. Confira a firmware G5."
+     }
+     busy=false;show(false)
+    }.onFailure{
+     busy=false
+     status="Sem confirmação. Conecte ao Gauge-Setup e mantenha a rede sem internet."
+     show(false)
+    }
+   }
+ }
+ private var absoluteBlack by mutableStateOf(false)
+ override fun onCreate(b:Bundle?){super.onCreate(b);absoluteBlack=getPreferences(0).getBoolean("absolute_black",false);enableEdgeToEdge();setContent{
+ val scheme=if(isSystemInDarkTheme()){
+  if(absoluteBlack)darkColorScheme(primary=Color(0xffc0dc0b),onPrimary=Color(0xff1c2200),primaryContainer=Color(0xff2e3a0c),onPrimaryContainer=Color(0xffe4f5a0),secondary=Color(0xff5fe1ff),onSecondary=Color(0xff003545),secondaryContainer=Color(0xff12303a),onSecondaryContainer=Color(0xffd6eaff),background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black,error=Color(0xffff8a80),onError=Color(0xff4c0000))
+  else darkColorScheme(primary=Color(0xffc0dc0b),onPrimary=Color(0xff1c2200),primaryContainer=Color(0xff2e3a0c),onPrimaryContainer=Color(0xffe4f5a0),secondary=Color(0xff5fe1ff),onSecondary=Color(0xff003545),secondaryContainer=Color(0xff12303a),onSecondaryContainer=Color(0xffd6eaff),background=Color(0xff0a0e08),surface=Color(0xff101410),surfaceContainer=Color(0xff1a2118),surfaceContainerHigh=Color(0xff242e22),error=Color(0xffff8a80),onError=Color(0xff4c0000))
+ } else lightColorScheme(primary=Color(0xff5c7300),onPrimary=Color.White,primaryContainer=Color(0xffd9ec8a),onPrimaryContainer=Color(0xff2e3a0c),secondary=Color(0xff006781),onSecondary=Color.White,secondaryContainer=Color(0xffd6eaff),onSecondaryContainer=Color(0xff122d42),background=Color(0xfff6f8ec),surface=Color.White,surfaceContainer=Color(0xffeef2e2),surfaceContainerHigh=Color(0xffe4e9d2))
+ MaterialExpressiveTheme(colorScheme=scheme){Screen()}
+ }}
+ @Composable fun title(s:String){Text(s,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp,bottom=4.dp))}
+ @Composable fun tile(icon:ImageVector,name:String,value:String="",click:()->Unit){
+ Surface(onClick=click,shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surfaceContainer,modifier=Modifier.heightIn(min=56.dp)){
+ Row(Modifier.fillMaxWidth().padding(17.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
+ Icon(icon,null,tint=MaterialTheme.colorScheme.primary)
+ Column(Modifier.weight(1f)){Text(name,fontWeight=FontWeight.SemiBold);if(value.isNotEmpty())Text(value,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+ Icon(Icons.Rounded.ChevronRight,null)
+ }}}
+ @Composable fun toggle(name:String,r:Array<String>,k:Int){
+ Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable{r[k]=if(r[k]=="1")"0" else "1";show(true)}.padding(horizontal=18.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+ Text(name,Modifier.weight(1f));Switch(r[k]=="1",{r[k]=if(it)"1" else "0";show(true)})}}
+ /** Preferência do app (não vai para o perfil G5): tema escuro com fundos e superfícies em preto puro. Salva em getPreferences, como "page" e "draft". */
+ @Composable fun absoluteBlackToggle(){
+ Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable{absoluteBlack=!absoluteBlack;getPreferences(0).edit().putBoolean("absolute_black",absoluteBlack).apply()}.padding(horizontal=18.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+ Text("Preto absoluto",Modifier.weight(1f));Switch(absoluteBlack,{absoluteBlack=it;getPreferences(0).edit().putBoolean("absolute_black",absoluteBlack).apply()})}}
+ @Composable fun option(icon:ImageVector,name:String,opts:List<String>,r:Array<String>,k:Int){
+ tile(icon,name,opts[r[k].toInt()]){pick(name,opts,r[k].toInt()){r[k]=it.toString()}}}
+ @Composable fun number(name:String,r:Array<String>,k:Int,m:Modifier=Modifier){
+ OutlinedTextField(r[k],{r[k]=it.replace(',','.');show(true)},m,label={Text(name)},singleLine=true,shape=RoundedCornerShape(18.dp),isError=r[k].toFloatOrNull()==null,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Text))}
+ @Composable fun segments(labels:List<String>,idx:Int,f:(Int)->Unit){
+ Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){labels.forEachIndexed{i,s->
+ ToggleButton(checked=i==idx,onCheckedChange={f(i)},modifier=Modifier.weight(1f).height(48.dp),contentPadding=PaddingValues(4.dp)){Text(s)}
+ }}}
+ @Composable fun Editor(version:Int){
+ val r=row();val tri=r[1]=="1"
+ tile(Icons.Rounded.Dashboard,"Tela ${page+1} de 10",names[r[2].toInt()]+if(r[0]=="0")" · Oculta" else ""){pick("Escolher tela",(1..10).map{"$it   "+names[data[it][2].toInt()]+if(data[it][0]=="0")" · Oculta" else ""},page){page=it.coerceIn(0,9);slot=0}}
+ Surface(shape=RoundedCornerShape(36.dp),color=Color(0xff101820)){
+ Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally){
+ AndroidView(factory={Dial()},modifier=Modifier.fillMaxWidth().height(214.dp),update={version.let{_->it.invalidate()}})
+ Text("Simulação  •  60% da escala",color=Color(0xffc2d6e6),style=MaterialTheme.typography.labelMedium)
+ }}
+ segments(listOf("Arco","Triplo em Y"),if(tri)1 else 0){r[1]=it.toString();slot=0;show(true)}
+ title("Editar posição")
+ segments(if(tri)listOf("Esquerda","Direita","Inferior")else listOf("Principal","Esquerda","Direita"),slot){slot=it}
+ key(slot,tri){val k=2+slot*7;val id=r[k].toInt()
+ tile(Icons.Rounded.Speed,"Parâmetro",names[id]+" · "+units[id]){pick("Parâmetro",names.toList(),id){if(it!=id){r[k]=it.toString();val l=limits[it].split("/");r[k+1]=l[0];r[k+2]=l[1];r[k+5]="0"}}}
+ option(Icons.Rounded.Timeline,"Leitura",listOf("Atual","Mínima","Máxima"),r,k+4)
+ if(tri||slot==0){
+ title("Escala em "+units[id])
+ Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){number("Início",r,k+1,Modifier.weight(1f));number("Fim",r,k+2,Modifier.weight(1f))}
+ if((r[k+1].toFloatOrNull()?:0f)>=(r[k+2].toFloatOrNull()?:0f))Text("O fim deve ser maior que o início.",color=MaterialTheme.colorScheme.error)
+ }
+ option(Icons.Rounded.Palette,"Cor",listOf("Degradê","Ciano","Âmbar","Azul","Verde","Violeta"),r,k+3)
+ option(Icons.Rounded.Notifications,"Alerta",listOf("Desligado","Acima ou igual","Abaixo ou igual"),r,k+5)
+ if(r[k+5]!="0")number("Limite em "+units[id],r,k+6,Modifier.fillMaxWidth())
+ }
+ title("Organização")
+ toggle("Mostrar esta tela",r,0)
+ tile(Icons.Rounded.SwapVert,"Mover para outra posição","Posição ${page+1}"){pick("Nova posição",(1..10).map{"Posição $it"},page){dest->
+ val old=row();val step=if(dest>page)1 else -1;while(page!=dest){data[page+1]=data[page+1+step];page+=step};data[page+1]=old}}
+ }
+ @Composable fun Device(version:Int){
+ Text(status,style=MaterialTheme.typography.titleMedium)
+ WifiStatusCard()
+ Text("No manômetro, abra Wi-Fi / Android. Conecte o celular à rede Gauge-Setup usando a senha da tela. Mantenha a conexão sem internet.")
+ tile(Icons.Rounded.Wifi,"Abrir redes Wi-Fi","Gauge-Setup"){startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))}
+ tile(Icons.Rounded.Download,"Ler do Gauge","Carregar as dez telas do Gauge"){ask("Substituir o rascunho pelo perfil do manômetro?"){sync(false)}}
+ title("Preferências do manômetro")
+ val h=data[0];toggle("Abertura DS",h,1);toggle("Espelhar HUD",h,3);toggle("Suavizar movimentos",h,4)
+ option(Icons.Rounded.ScreenRotation,"Rotação",listOf("0°","90°","180°","270°"),h,2)
+ option(Icons.Rounded.Palette,"Cor de destaque",listOf("Ciano","Verde","Âmbar","Violeta"),h,7)
+ option(Icons.Rounded.Speed,"Shift light",listOf("Desligado")+(1..51).map{"${1900+100*it} rpm"},h,5)
+ option(Icons.Rounded.Thermostat,"Alerta de água",listOf("Desligado")+(1..41).map{"${89+it} °C"},h,6)
+ toggle("DTC com borda vermelha",h,8)
+ toggle("Shift em tela cheia",h,9)
+ Text("A cor de destaque muda a cor do mostrador no gauge e exige a firmware com suporte ao tema — envie a atualização OTA mais recente antes de usá-la.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+ title("Aparência")
+ absoluteBlackToggle()
+ Text("Fundo preto puro no tema escuro. O tema claro não muda.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+ }
+ @Composable fun Profiles(){
+ Text("O último perfil válido fica salvo neste celular. Exporte uma cópia para alternar entre configurações.")
+ tile(Icons.Rounded.FileUpload,"Exportar perfil"){if(valid())startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").putExtra(Intent.EXTRA_TITLE,"Gauge.txt"),71)}
+ tile(Icons.Rounded.FileDownload,"Importar perfil"){ask("Substituir o rascunho por um arquivo?"){startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("text/plain"),72)}}
+ tile(Icons.Rounded.RestartAlt,"Restaurar padrão","Somente no celular"){ask("Restaurar as dez telas de fábrica no rascunho?"){load(read(assets.open("default.txt")));page=0;status="Padrão restaurado no celular.";show(false)}}
+ }
+ fun valid():Boolean=try{validate();true}catch(e:Exception){note("Confira as escalas e os limites. Mantenha ao menos uma tela visível.");false}
+ @Composable fun Screen(){
+ val v=rev
+ LaunchedEffect(tab){if(tab==1||tab==3)refreshWifi()}
+ val heading=sheet
+ if(heading!=null){
+   BackHandler { sheet=null }
+   Scaffold(topBar={TopAppBar(title={Text(heading)},navigationIcon={IconButton(onClick={sheet=null}){Icon(Icons.Rounded.Close,"Fechar")}})}){pad->
+     Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+       options.forEachIndexed{i,t->
+         Surface(onClick={if(sheet==heading){sheet=null;choose(i);show(true)}},shape=RoundedCornerShape(18.dp),color=if(i==selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer){
+           Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+             RadioButton(i==selected,null);Text(t)
+           }
+         }
+       }
+     }
+   }
+   return
+ }
+ val tabs=listOf("Painel","Gauge","Perfis","Firmware");val icons=listOf(Icons.Rounded.Dashboard,Icons.Rounded.Wifi,Icons.Rounded.Folder,Icons.Rounded.Memory)
+ Scaffold(topBar={TopAppBar(title={Text("Gauge Wi-Fi",fontWeight=FontWeight.Bold)},actions={FilledTonalButton(enabled=!working,onClick={tab=1},modifier=Modifier.height(48.dp)){Icon(Icons.Rounded.Wifi,null);Text("  Wi-Fi")}})},bottomBar={
+ /** Dock flutuante: barra destacada do fundo, cantos arredondados, sombra, margens nas laterais e embaixo. O Scaffold mede a altura do dock (com as margens) e reserva o espaço no padding do conteúdo, então nada fica escondido atrás dele. */
+ Box(Modifier.padding(start=16.dp,end=16.dp,bottom=16.dp)){
+ Surface(shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surfaceContainerHigh,shadowElevation=6.dp,tonalElevation=3.dp){
+ Column{
+ if(tab!=3)Button(onClick={if(valid())ask("Gravar as dez telas e as preferências no Gauge conectado?"){tab=1;sync(true)}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(start=14.dp,end=14.dp,top=12.dp).height(52.dp)){
+ if(busy)CircularProgressIndicator(Modifier.size(22.dp))else Icon(Icons.Rounded.Send,null);Text(if(busy)"   Aguarde…" else "   Enviar ao Gauge")}
+ NavigationBar(containerColor=Color.Transparent,tonalElevation=0.dp,modifier=Modifier.padding(bottom=4.dp)){tabs.forEachIndexed{i,t->NavigationBarItem(enabled=!working,selected=tab==i,onClick={tab=i},icon={Icon(icons[i],null)},label={Text(t)})}}
+ }
+ }}} ) {pad->
+ val i=tab;key(i,page){
+ Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+ Text(listOf("Meu painel","Conexão e ajustes","Meus perfis","Firmware")[i],style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
+ when(i){0->Editor(v);1->Device(v);2->Profiles();else->Firmware()}
+ }}}
+ question?.let{AlertDialog(onDismissRequest={question=null},title={Text("Confirmar")},text={Text(it)},confirmButton={Button(onClick={question=null;action()}){Text("Continuar")}},dismissButton={TextButton(onClick={question=null}){Text("Cancelar")}})}
+ }
+}

@@ -3,9 +3,9 @@ plugins {
  id 'org.jetbrains.kotlin.plugin.compose' version '2.4.0'
 }
 android {
- namespace 'br.com.frenchdiag.gauge'
+ namespace 'br.com.gauge.wifi'
  compileSdk 37
- defaultConfig { applicationId 'br.com.frenchdiag.gauge.ota'; minSdk 26; targetSdk 37; versionCode 5; versionName '2.2' }
+ defaultConfig { applicationId 'br.com.gauge.wifi'; minSdk 26; targetSdk 37; versionCode 5; versionName '2.2' }
  buildFeatures { compose true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

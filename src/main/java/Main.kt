@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import io.github.itshedimisawi.vitro.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -557,8 +559,24 @@ class Main:Base(){
  Text("Foto ou logo que aparece em tela cheia quando o gauge liga, no lugar da abertura DS. A imagem é cortada em quadrado pelo centro e reduzida para 240×240; as bordas fora do círculo não aparecem. Exige a firmware com suporte à abertura personalizada e a opção Abertura DS ligada.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
  val bmp=splashBitmap
  if(bmp!=null){
-  Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){
-   Image(bmp.asImageBitmap(),"Prévia da imagem de abertura",Modifier.size(180.dp).clip(CircleShape))
+  // Prévia animada igual ao gauge: tela preta, imagem aparece, fica ~1,2 s e some. Repete.
+  val bootAlpha=remember(bmp){Animatable(0f)}
+  LaunchedEffect(bmp){
+   while(true){
+    bootAlpha.snapTo(0f);kotlinx.coroutines.delay(450)
+    bootAlpha.animateTo(1f,tween(250))
+    kotlinx.coroutines.delay(1200)
+    bootAlpha.animateTo(0f,tween(250))
+   }
+  }
+  Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally){
+   Box(Modifier.size(196.dp).clip(CircleShape).background(Color(0xff111318)),contentAlignment=Alignment.Center){
+    Box(Modifier.size(180.dp).clip(CircleShape).background(Color.Black),contentAlignment=Alignment.Center){
+     Image(bmp.asImageBitmap(),"Prévia animada da imagem de abertura",
+      Modifier.size(180.dp).graphicsLayer{alpha=bootAlpha.value;val sc=0.96f+0.04f*bootAlpha.value;scaleX=sc;scaleY=sc})
+    }
+   }
+   Text("Prévia animada de como fica ao ligar o gauge",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(top=6.dp))
   }
  }
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){

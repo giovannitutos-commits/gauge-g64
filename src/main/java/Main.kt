@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalMaterial3Api::class,ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 package br.com.gauge.wifi
 import android.Manifest
 import android.os.Bundle
+import android.os.Build
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
@@ -451,11 +452,12 @@ class Main:Base(){
  enableEdgeToEdge();setContent{
  val systemDark=isSystemInDarkTheme()
  val darkTheme=when(themeMode){1->false;2->true;else->systemDark}
- val scheme=if(darkTheme){
-  if(absoluteBlack)darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black,error=Color(0xffffb4ab),onError=Color(0xff690005))
-  else darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color(0xff12110f),surface=Color(0xff191714),surfaceContainer=Color(0xff211e1a),surfaceContainerHigh=Color(0xff2b2722),error=Color(0xffffb4ab),onError=Color(0xff690005))
- } else lightColorScheme(primary=Color(0xff8b5000),onPrimary=Color.White,primaryContainer=Color(0xffffddb8),onPrimaryContainer=Color(0xff2d1600),secondary=Color(0xff65558f),onSecondary=Color.White,secondaryContainer=Color(0xffe9ddff),onSecondaryContainer=Color(0xff211247),tertiary=Color(0xff80546f),onTertiary=Color.White,background=Color(0xfffaf7f1),surface=Color(0xfffff9f2),surfaceContainer=Color(0xfff0ebe3),surfaceContainerHigh=Color(0xffe7e1d8),error=Color(0xffba1a1a),onError=Color.White)
- MaterialExpressiveTheme(colorScheme=scheme){CompositionLocalProvider(LocalGlassDarkTheme provides darkTheme){Screen()}}
+ val dynamic=if(Build.VERSION.SDK_INT>=31)if(darkTheme)dynamicDarkColorScheme(this) else dynamicLightColorScheme(this) else null
+ val fallback=if(darkTheme)darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color(0xff12110f),surface=Color(0xff191714),surfaceContainer=Color(0xff211e1a),surfaceContainerHigh=Color(0xff2b2722),error=Color(0xffffb4ab),onError=Color(0xff690005))
+ else lightColorScheme(primary=Color(0xff8b5000),onPrimary=Color.White,primaryContainer=Color(0xffffddb8),onPrimaryContainer=Color(0xff2d1600),secondary=Color(0xff65558f),onSecondary=Color.White,secondaryContainer=Color(0xffe9ddff),onSecondaryContainer=Color(0xff211247),tertiary=Color(0xff80546f),onTertiary=Color.White,background=Color(0xfffaf7f1),surface=Color(0xfffff9f2),surfaceContainer=Color(0xfff0ebe3),surfaceContainerHigh=Color(0xffe7e1d8),error=Color(0xffba1a1a),onError=Color.White)
+ val base=dynamic?:fallback
+ val scheme=if(darkTheme&&absoluteBlack)base.copy(background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black) else base
+ MaterialTheme(colorScheme=scheme){CompositionLocalProvider(LocalGlassDarkTheme provides darkTheme){Screen()}}
  }}
  @Composable fun title(s:String){Text(s,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp,bottom=4.dp))}
  @Composable fun tile(icon:ImageVector,name:String,value:String="",click:()->Unit){
@@ -481,11 +483,11 @@ class Main:Base(){
  Surface(onClick={f(i)},modifier=Modifier.weight(1f).height(48.dp),shape=RoundedCornerShape(percent=50),color=if(i==idx)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,contentColor=if(i==idx)MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface){Box(contentAlignment=Alignment.Center){Text(s)}}
  }}}
  @Composable fun Editor(version:Int){
- val r=row();val tri=r[1]=="1"
+ val r=row();var tri by remember(page){mutableStateOf(r[1]=="1")}
  tile(Icons.Rounded.Dashboard,"Tela ${page+1} de 10",names[r[2].toInt()]+if(r[0]=="0")" · Oculta" else ""){pick("Escolher tela",(1..10).map{"$it   "+names[data[it][2].toInt()]+if(data[it][0]=="0")" · Oculta" else ""},page){page=it.coerceIn(0,9);slot=0}}
  Surface(shape=RoundedCornerShape(36.dp),color=MaterialTheme.colorScheme.surfaceContainer){
  Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally){
- key(page,tri){AndroidView(factory={Dial().apply{previewPercent=this@Main.previewPercent}},modifier=Modifier.fillMaxWidth().height(214.dp),update={it.previewPercent=previewPercent;it.invalidate()})}
+ AndroidView(factory={Dial().apply{previewPercent=this@Main.previewPercent;triMode=tri}},modifier=Modifier.fillMaxWidth().height(214.dp),update={it.previewPercent=previewPercent;it.triMode=tri;it.invalidate()})
  Text("Prévia simulada — não é leitura ao vivo",color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)
  }}
  Text("Valor de exemplo: ${(previewPercent*100).toInt()}% da escala")
@@ -498,7 +500,7 @@ class Main:Base(){
  val alertLimit=r[previewK+6].toFloatOrNull()
  val alertTriggered=when(alertMode){1->alertLimit!=null&&sample>=alertLimit;2->alertLimit!=null&&sample<=alertLimit;else->false}
  Text("Amostra de ${names[r[previewK].toInt()]}: %.1f %s · Alerta %s".format(sample,units[r[previewK].toInt()],if(alertTriggered)"acionado" else "inativo"),color=if(alertTriggered)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
- segments(listOf("Arco","Triplo em Y"),if(tri)1 else 0){recordUndo();r[1]=it.toString();slot=0;show(true)}
+ segments(listOf("Arco","Triplo em Y"),if(tri)1 else 0){recordUndo();r[1]=it.toString();tri=it==1;slot=0;show(true)}
  title("Editar posição")
  segments(if(tri)listOf("Esquerda","Direita","Inferior")else listOf("Principal","Esquerda","Direita"),slot){slot=it}
  key(slot,tri){val k=2+slot*7;val id=r[k].toInt()

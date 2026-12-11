@@ -470,6 +470,7 @@ class Main:Base(){
  else lightColorScheme(primary=Color(0xff8b5000),onPrimary=Color.White,primaryContainer=Color(0xffffddb8),onPrimaryContainer=Color(0xff2d1600),secondary=Color(0xff65558f),onSecondary=Color.White,secondaryContainer=Color(0xffe9ddff),onSecondaryContainer=Color(0xff211247),tertiary=Color(0xff80546f),onTertiary=Color.White,background=Color(0xfffaf7f1),surface=Color(0xfffff9f2),surfaceContainer=Color(0xfff0ebe3),surfaceContainerHigh=Color(0xffe7e1d8),error=Color(0xffba1a1a),onError=Color.White)
  val base=dynamic?:fallback
  val scheme=if(darkTheme&&absoluteBlack)base.copy(background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black) else base
+ SideEffect{val bars=androidx.core.view.WindowCompat.getInsetsController(window,window.decorView);bars.isAppearanceLightStatusBars=!darkTheme;bars.isAppearanceLightNavigationBars=!darkTheme}
  MaterialTheme(colorScheme=scheme){CompositionLocalProvider(LocalGlassDarkTheme provides darkTheme){Screen()}}
  }}
  @Composable fun title(s:String){Text(s,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp,bottom=4.dp))}

@@ -1,4 +1,4 @@
-package br.com.frenchdiag.gauge
+package br.com.gauge.wifi
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.*

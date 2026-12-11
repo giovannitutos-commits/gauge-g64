@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import io.github.itshedimisawi.vitro.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -473,8 +475,50 @@ class Main:Base(){
  val base=dynamic?:fallback
  val scheme=if(darkTheme&&absoluteBlack)base.copy(background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black) else base
  SideEffect{val bars=androidx.core.view.WindowCompat.getInsetsController(window,window.decorView);bars.isAppearanceLightStatusBars=!darkTheme;bars.isAppearanceLightNavigationBars=!darkTheme}
- MaterialTheme(colorScheme=scheme){CompositionLocalProvider(LocalGlassDarkTheme provides darkTheme){Screen()}}
+ MaterialTheme(colorScheme=scheme){CompositionLocalProvider(LocalGlassDarkTheme provides darkTheme){
+  var intro by remember{mutableStateOf(true)}
+  Box(Modifier.fillMaxSize()){
+   Screen()
+   AnimatedVisibility(intro,exit=fadeOut(tween(350))){IntroAnimation{intro=false}}
+  }
  }}
+ }}
+
+ /** Animação de abertura do app: arco do manômetro desenhando, ponteiro varrendo e nome. */
+ @Composable fun IntroAnimation(done:()->Unit){
+  val p=remember{Animatable(0f)}
+  LaunchedEffect(Unit){
+   p.animateTo(1f,tween(950,easing=FastOutSlowInEasing))
+   kotlinx.coroutines.delay(300)
+   done()
+  }
+  val colors=listOf(Color(0xff34a853),Color(0xff8cc63f),Color(0xfffbbc04),Color(0xfffa7b17),Color(0xffea4335))
+  Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),contentAlignment=Alignment.Center){
+   Column(horizontalAlignment=Alignment.CenterHorizontally){
+    Canvas(Modifier.size(170.dp)){
+     val stroke=26f;val inset=stroke/2+6f
+     val arcSize=androidx.compose.ui.geometry.Size(size.width-2*inset,size.height-2*inset)
+     val topLeft=androidx.compose.ui.geometry.Offset(inset,inset)
+     colors.forEachIndexed{i,c->
+      val segStart=135f+i*54f;val segSweep=49f
+      val visible=(p.value*270f-(i*54f)).coerceIn(0f,segSweep)
+      if(visible>0f)drawArc(c,segStart,visible,false,topLeft,arcSize,style=Stroke(stroke,cap=StrokeCap.Round))
+     }
+     val angle=Math.toRadians((135f+270f*0.62f*p.value).toDouble())
+     val cx=size.width/2;val cy=size.height/2;val len=size.width/2-inset-14f
+     drawLine(Color(0xff5f6368),androidx.compose.ui.geometry.Offset(cx,cy),
+      androidx.compose.ui.geometry.Offset(cx+(len*Math.cos(angle)).toFloat(),cy+(len*Math.sin(angle)).toFloat()),
+      strokeWidth=10f,cap=StrokeCap.Round)
+     drawCircle(Color(0xff3c4043),16f,androidx.compose.ui.geometry.Offset(cx,cy))
+     drawCircle(Color.White,6f,androidx.compose.ui.geometry.Offset(cx,cy))
+    }
+    Text("Gauge",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold,
+     modifier=Modifier.padding(top=18.dp).graphicsLayer{alpha=((p.value-0.35f)/0.65f).coerceIn(0f,1f)})
+    Text("Wi-Fi OTA",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,
+     modifier=Modifier.graphicsLayer{alpha=((p.value-0.55f)/0.45f).coerceIn(0f,1f)})
+   }
+  }
+ }
  @Composable fun title(s:String){Text(s,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp,bottom=4.dp))}
  @Composable fun tile(icon:ImageVector,name:String,value:String="",click:()->Unit){
  Surface(onClick=click,shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surfaceContainer,modifier=Modifier.heightIn(min=56.dp)){

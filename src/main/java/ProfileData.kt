@@ -1,4 +1,4 @@
-package br.com.frenchdiag.gauge
+package br.com.gauge.wifi
 
 import org.json.JSONArray
 import org.json.JSONObject

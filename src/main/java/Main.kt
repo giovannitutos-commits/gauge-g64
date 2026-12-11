@@ -423,17 +423,30 @@ class Main:Base(){
  private var themeMode by mutableStateOf(0)
  private fun systemDark()=resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK==android.content.res.Configuration.UI_MODE_NIGHT_YES
  private fun effectiveDark()=when(themeMode){1->false;2->true;else->systemDark()}
- /** Troca o ícone do launcher entre fundo claro e fundo escuro (activity-alias), sem matar o app. */
+ /** Ícone do launcher (fundo claro/escuro) pendente: trocar o activity-alias com o app aberto
+  *  fecha e reabre o app, então a troca só é aplicada no onPause, ao sair do app. */
+ private var pendingIconDark:Boolean?=null
+ private fun iconDarkNow():Boolean{
+  val dark=android.content.ComponentName(this,"br.com.gauge.wifi.MainDark")
+  return when(packageManager.getComponentEnabledSetting(dark)){
+   PackageManager.COMPONENT_ENABLED_STATE_ENABLED->true
+   PackageManager.COMPONENT_ENABLED_STATE_DISABLED->false
+   else->false // padrão do manifesto: MainLight ligado, MainDark desligado
+  }
+ }
  private fun applyIcon(){
+  val want=effectiveDark()
+  pendingIconDark=if(want==iconDarkNow())null else want
+ }
+ override fun onPause(){
+  super.onPause()
+  val want=pendingIconDark?:return
+  pendingIconDark=null
   val pm=packageManager
   val light=android.content.ComponentName(this,"br.com.gauge.wifi.MainLight")
   val dark=android.content.ComponentName(this,"br.com.gauge.wifi.MainDark")
-  val enable=if(effectiveDark())dark else light
-  val disable=if(effectiveDark())light else dark
-  if(pm.getComponentEnabledSetting(enable)!=PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-   pm.setComponentEnabledSetting(enable,PackageManager.COMPONENT_ENABLED_STATE_ENABLED,PackageManager.DONT_KILL_APP)
-  if(pm.getComponentEnabledSetting(disable)!=PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
-   pm.setComponentEnabledSetting(disable,PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP)
+  pm.setComponentEnabledSetting(if(want)dark else light,PackageManager.COMPONENT_ENABLED_STATE_ENABLED,PackageManager.DONT_KILL_APP)
+  pm.setComponentEnabledSetting(if(want)light else dark,PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP)
  }
  override fun onCreate(b:Bundle?){
  super.onCreate(b)

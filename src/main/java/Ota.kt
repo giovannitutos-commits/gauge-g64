@@ -1,1 +1,75 @@
-cGFja2FnZSBici5jb20uZnJlbmNoZGlhZy5nYXVnZQppbXBvcnQgamF2YS5uZXQuSHR0cFVSTENvbm5lY3Rpb24KaW1wb3J0IGphdmEuc2VjdXJpdHkuTWVzc2FnZURpZ2VzdAppbXBvcnQgamF2YS5pby4qCmltcG9ydCBqYXZhLnV0aWwuVVVJRAoKb2JqZWN0IE90YSB7CiBjb25zdCB2YWwgbWFya2VyPSJHQVVHRS1FU1AzMi1HQzlBMDEtT1RBMSIKIGNvbnN0IHZhbCBtYXg9MHgxZTAwMDAKIGNvbnN0IHZhbCBnYXVnZUhvc3Q9Imh0dHA6Ly8xOTIuMTY4LjQuMSIKIGZ1biBoYXNoKGI6Qnl0ZUFycmF5KT1NZXNzYWdlRGlnZXN0LmdldEluc3RhbmNlKCJTSEEtMjU2IikuZGlnZXN0KGIpLmpvaW5Ub1N0cmluZygiIil7IiUwMngiLmZvcm1hdChpdCl9CiAvKiogUHJpbWVpcm9zIDEyIGNhcmFjdGVyZXMgZG8gU0hBLTI1NiwgcGFyYSBtb3N0cmFyIG5vIHJlc3VtbyBkZSBjb25maXJtYcOnw6NvLiAqLwogZnVuIHNob3J0SGFzaChiOkJ5dGVBcnJheSk9aGFzaChiKS50YWtlKDEyKQogZnVuIGltYWdlKGlucHV0OklucHV0U3RyZWFtKTpCeXRlQXJyYXkgewogIHZhbCBvdXQ9Qnl0ZUFycmF5T3V0cHV0U3RyZWFtKCkKICB2YWwgYnVmPUJ5dGVBcnJheSg4MTkyKQogIHdoaWxlKHRydWUpewogICB2YWwgbj1pbnB1dC5yZWFkKGJ1ZikKICAgaWYobjwwKWJyZWFrCiAgIHJlcXVpcmUob3V0LnNpemUoKStuPD1tYXgpeyJBcnF1aXZvIGdyYW5kZSBkZW1haXMuIEV4dHJhaWEgbyBCSU4gT1RBIGRvIFpJUC4ifQogICBvdXQud3JpdGUoYnVmLDAsbikKICB9CiAgdmFsIGI9b3V0LnRvQnl0ZUFycmF5KCkKICByZXF1aXJlKGIuc2l6ZT49MTAyNCAmJiBiWzBdPT0weGU5LnRvQnl0ZSgpICYmIGJbMTJdPT0wLnRvQnl0ZSgpICYmIGJbMTNdPT0wLnRvQnl0ZSgpICYmIGJbMjNdPT0xLnRvQnl0ZSgpICYmIFN0cmluZyhiLENoYXJzZXRzLklTT184ODU5XzEpLmNvbnRhaW5zKG1hcmtlcikpeyJTZWxlY2lvbmUgbyBCSU4gT1RBIGRvIEdhdWdlIEc2IG91IHBvc3Rlcmlvci4gSW1hZ2VucyBVU0IgZSBaSVAgc8OjbyBpbmNvbXBhdMOtdmVpcy4ifQogIHZhbCBtZD1NZXNzYWdlRGlnZXN0LmdldEluc3RhbmNlKCJTSEEtMjU2IikKICBtZC51cGRhdGUoYiwwLGIuc2l6ZS0zMikKICByZXF1aXJlKG1kLmRpZ2VzdCgpLmNvbnRlbnRFcXVhbHMoYi5jb3B5T2ZSYW5nZShiLnNpemUtMzIsYi5zaXplKSkpeyJBcnF1aXZvIGNvcnJvbXBpZG8uIEJhaXhlIG5vdmFtZW50ZS4ifQogIHJldHVybiBiCiB9CiAvKiogUmVzcG9zdGEgZG8gaGFuZHNoYWtlIEdFVCAvb3RhOiB2ZXJzw6NvIGluc3RhbGFkYSBlIGVzcGHDp28gbGl2cmUgbm8gZ2F1Z2UuICovCiBkYXRhIGNsYXNzIEdhdWdlSW5mbyh2YWwgdmVyc2lvbjpTdHJpbmcsdmFsIGZyZWVCeXRlczpJbnQsdmFsIHRva2VuOlN0cmluZykKIC8qKiBFdGFwYXMgZG8gZW52aW8sIHBhcmEgbW9zdHJhciBhbyB1c3XDoXJpbyBvIHF1ZSBlc3TDoSBhY29udGVjZW5kby4gKi8KIGVudW0gY2xhc3MgU3RhZ2V7VVBMT0FESU5HLFZBTElEQVRJTkcsRE9ORX0KIC8qKgogICogSGFuZHNoYWtlIGNvbSBvIGdhdWdlOiBjb25maXJtYSBxdWUgYSByZWRlIMOpIGEgR2F1Z2UtU2V0dXAgZSBkZXZvbHZlIGEKICAqIHZlcnPDo28gaW5zdGFsYWRhIGUgbyBlc3Bhw6dvIGxpdnJlLiBMYW7Dp2EgSWxsZWdhbEFyZ3VtZW50RXhjZXB0aW9uIGNvbQogICogbWVuc2FnZW0gZXNwZWPDrWZpY2EgcXVhbmRvIGEgcmVkZSBuw6NvIMOpIGEgZG8gZ2F1Z2UuCiAgKi8KIGZ1biBwcm9iZShvcGVuOigpLT5IdHRwVVJMQ29ubmVjdGlvbik6R2F1Z2VJbmZvewogIHZhbCBoPW9wZW4oKS5hcHBseXtjb25uZWN0VGltZW91dD02MDAwO3JlYWRUaW1lb3V0PTEyMDAwMDtpbnN0YW5jZUZvbGxvd1JlZGlyZWN0cz1mYWxzZTt1c2VDYWNoZXM9ZmFsc2V9CiAgdHJ5ewogICByZXF1aXJlKGgucmVzcG9uc2VDb2RlPT0yMDApeyJPVEEgaW5kaXNwb27DrXZlbC4gQSBHNSBwcmVjaXNhIGRhIGluc3RhbGHDp8OjbyBVU0IgZGEgRzYuIn0KICAgdmFsIGZpZWxkcz1oLmlucHV0U3RyZWFtLmJ1ZmZlcmVkUmVhZGVyKCkudXNle2l0LnJlYWRMaW5lKCkub3JFbXB0eSgpfS5zcGxpdCgiICIpCiAgIHJlcXVpcmUoZmllbGRzLnNpemU9PTQmJmZpZWxkc1swXT09bWFya2VyJiZmaWVsZHNbM10ubWF0Y2hlcyhSZWdleCgiWzAtOUEtRl17MzJ9IikpKXsiUmVkZSBpbmNvbXBhdMOtdmVsLiBDb25lY3RlIGFvIEdhdWdlLVNldHVwLiJ9CiAgIHJldHVybiBHYXVnZUluZm8oZmllbGRzWzFdLGZpZWxkc1syXS50b0ludCgpLGZpZWxkc1szXSkKICB9ZmluYWxseXtoLmRpc2Nvbm5lY3QoKX0KIH0KIGZ1biB0cmFuc2ZlcihvcGVuOigpLT5IdHRwVVJMQ29ubmVjdGlvbixiOkJ5dGVBcnJheT8scHJvZ3Jlc3M6KEludCktPlVuaXQsb25CeXRlczooKExvbmcsTG9uZyktPlVuaXQpPz1udWxsLG9uU3RhZ2U6KChTdGFnZSktPlVuaXQpPz1udWxsKTpTdHJpbmd7CiAgZnVuIGNvbm4oKT1vcGVuKCkuYXBwbHl7Y29ubmVjdFRpbWVvdXQ9NjAwMDtyZWFkVGltZW91dD0xMjAwMDA7aW5zdGFuY2VGb2xsb3dSZWRpcmVjdHM9ZmFsc2U7dXNlQ2FjaGVzPWZhbHNlfQogIHZhbCBpbmZvPXByb2JlKDo6Y29ubikKICBpZihiPT1udWxsKXJldHVybiAiQ29uZWN0YWRvIOKAoiAiK2luZm8udmVyc2lvbisiIOKAoiAiK2luZm8uZnJlZUJ5dGVzLzEwMjQrIiBLaUIgcGFyYSBhdHVhbGl6YcOnw6NvIgogIHJlcXVpcmUoYi5zaXplPD1pbmZvLmZyZWVCeXRlcyl7IkVzcGHDp28gaW5zdWZpY2llbnRlIG5vIEdhdWdlLiJ9CiAgdmFsIGJvdW5kYXJ5PSJHYXVnZSIrVVVJRC5yYW5kb21VVUlEKCkudG9TdHJpbmcoKS5yZXBsYWNlKCItIiwiIikKICB2YWwgaGVhZD0oIi0tIitib3VuZGFyeSsiXHJcbkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsgbmFtZT1cImZpcm13YXJlXCI7IGZpbGVuYW1lPVwiZ2F1Z2UuYmluXCJcclxuQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9vY3RldC1zdHJlYW1cclxuXHJcbiIpLnRvQnl0ZUFycmF5KCkKICB2YWwgZW5kPSgiXHJcbi0tIitib3VuZGFyeSsiLS1cclxuIikudG9CeXRlQXJyYXkoKQogIHZhbCBjPWNvbm4oKQogIHRyeXsKICAgYy5kb091dHB1dD10cnVlO2MucmVxdWVzdE1ldGhvZD0iUE9TVCIKICAgYy5zZXRSZXF1ZXN0UHJvcGVydHkoIkNvbnRlbnQtVHlwZSIsIm11bHRpcGFydC9mb3JtLWRhdGE7IGJvdW5kYXJ5PSIrYm91bmRhcnkpCiAgIGMuc2V0UmVxdWVzdFByb3BlcnR5KCJYLVNlc3Npb24iLGluZm8udG9rZW4pO2Muc2V0UmVxdWVzdFByb3BlcnR5KCJYLVNpemUiLGIuc2l6ZS50b1N0cmluZygpKTtjLnNldFJlcXVlc3RQcm9wZXJ0eSgiWC1TSEEyNTYiLGhhc2goYikpCiAgIGMuc2V0Rml4ZWRMZW5ndGhTdHJlYW1pbmdNb2RlKGhlYWQuc2l6ZStiLnNpemUrZW5kLnNpemUpCiAgIG9uU3RhZ2U/Lmludm9rZShTdGFnZS5VUExPQURJTkcpCiAgIGMub3V0cHV0U3RyZWFtLnVzZXtvdXQtPgogICAgb3V0LndyaXRlKGhlYWQpCiAgICB2YXIgcG9zPTAKICAgIHdoaWxlKHBvczxiLnNpemUpe3ZhbCBuPW1pbk9mKDE2Mzg0LGIuc2l6ZS1wb3MpO291dC53cml0ZShiLHBvcyxuKTtwb3MrPW47cHJvZ3Jlc3MocG9zKjEwMC9iLnNpemUpO29uQnl0ZXM/Lmludm9rZShwb3MudG9Mb25nKCksYi5zaXplLnRvTG9uZygpKX0KICAgIG91dC53cml0ZShlbmQpCiAgIH0KICAgb25TdGFnZT8uaW52b2tlKFN0YWdlLlZBTElEQVRJTkcpCiAgIHJlcXVpcmUoYy5yZXNwb25zZUNvZGU9PTIwMCYmYy5pbnB1dFN0cmVhbS5idWZmZXJlZFJlYWRlcigpLnVzZXtpdC5yZWFkVGV4dCgpfT09IkdBVUdFX09LIil7Ik8gR2F1Z2UgcmVjdXNvdSBhIGF0dWFsaXphw6fDo28uIENvbmZpcmEgYSB0ZWxhIGRvIGFwYXJlbGhvLiJ9CiAgIG9uU3RhZ2U/Lmludm9rZShTdGFnZS5ET05FKQogICByZXR1cm4gIkdyYXZhw6fDo28gY29uZmlybWFkYS4gQWd1YXJkZSBvIHJlaW7DrWNpbyBlIGNvbmZpcmEgYSB2ZXJzw6NvLiIKICB9ZmluYWxseXtjLmRpc2Nvbm5lY3QoKX0KIH0KfQo=
+package br.com.frenchdiag.gauge
+import java.net.HttpURLConnection
+import java.security.MessageDigest
+import java.io.*
+import java.util.UUID
+
+object Ota {
+ const val marker="GAUGE-ESP32-GC9A01-OTA1"
+ const val max=0x1e0000
+ const val gaugeHost="http://192.168.4.1"
+ fun hash(b:ByteArray)=MessageDigest.getInstance("SHA-256").digest(b).joinToString(""){"%02x".format(it)}
+ /** Primeiros 12 caracteres do SHA-256, para mostrar no resumo de confirmação. */
+ fun shortHash(b:ByteArray)=hash(b).take(12)
+ fun image(input:InputStream):ByteArray {
+  val out=ByteArrayOutputStream()
+  val buf=ByteArray(8192)
+  while(true){
+   val n=input.read(buf)
+   if(n<0)break
+   require(out.size()+n<=max){"Arquivo grande demais. Extraia o BIN OTA do ZIP."}
+   out.write(buf,0,n)
+  }
+  val b=out.toByteArray()
+  require(b.size>=1024 && b[0]==0xe9.toByte() && b[12]==0.toByte() && b[13]==0.toByte() && b[23]==1.toByte() && String(b,Charsets.ISO_8859_1).contains(marker)){"Selecione o BIN OTA do Gauge G6 ou posterior. Imagens USB e ZIP são incompatíveis."}
+  val md=MessageDigest.getInstance("SHA-256")
+  md.update(b,0,b.size-32)
+  require(md.digest().contentEquals(b.copyOfRange(b.size-32,b.size))){"Arquivo corrompido. Baixe novamente."}
+  return b
+ }
+ /** Resposta do handshake GET /ota: versão instalada e espaço livre no gauge. */
+ data class GaugeInfo(val version:String,val freeBytes:Int,val token:String)
+ /** Etapas do envio, para mostrar ao usuário o que está acontecendo. */
+ enum class Stage{UPLOADING,VALIDATING,DONE}
+ /**
+  * Handshake com o gauge: confirma que a rede é a Gauge-Setup e devolve a
+  * versão instalada e o espaço livre. Lança IllegalArgumentException com
+  * mensagem específica quando a rede não é a do gauge.
+  */
+ fun probe(open:()->HttpURLConnection):GaugeInfo{
+  val h=open().apply{connectTimeout=6000;readTimeout=120000;instanceFollowRedirects=false;useCaches=false}
+  try{
+   require(h.responseCode==200){"OTA indisponível. A G5 precisa da instalação USB da G6."}
+   val fields=h.inputStream.bufferedReader().use{it.readLine().orEmpty()}.split(" ")
+   require(fields.size==4&&fields[0]==marker&&fields[3].matches(Regex("[0-9A-F]{32}"))){"Rede incompatível. Conecte ao Gauge-Setup."}
+   return GaugeInfo(fields[1],fields[2].toInt(),fields[3])
+  }finally{h.disconnect()}
+ }
+ fun transfer(open:()->HttpURLConnection,b:ByteArray?,progress:(Int)->Unit,onBytes:((Long,Long)->Unit)?=null,onStage:((Stage)->Unit)?=null):String{
+  fun conn()=open().apply{connectTimeout=6000;readTimeout=120000;instanceFollowRedirects=false;useCaches=false}
+  val info=probe(::conn)
+  if(b==null)return "Conectado • "+info.version+" • "+info.freeBytes/1024+" KiB para atualização"
+  require(b.size<=info.freeBytes){"Espaço insuficiente no Gauge."}
+  val boundary="Gauge"+UUID.randomUUID().toString().replace("-","")
+  val head=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"firmware\"; filename=\"gauge.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n").toByteArray()
+  val end=("\r\n--"+boundary+"--\r\n").toByteArray()
+  val c=conn()
+  try{
+   c.doOutput=true;c.requestMethod="POST"
+   c.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary)
+   c.setRequestProperty("X-Session",info.token);c.setRequestProperty("X-Size",b.size.toString());c.setRequestProperty("X-SHA256",hash(b))
+   c.setFixedLengthStreamingMode(head.size+b.size+end.size)
+   onStage?.invoke(Stage.UPLOADING)
+   c.outputStream.use{out->
+    out.write(head)
+    var pos=0
+    while(pos<b.size){val n=minOf(16384,b.size-pos);out.write(b,pos,n);pos+=n;progress(pos*100/b.size);onBytes?.invoke(pos.toLong(),b.size.toLong())}
+    out.write(end)
+   }
+   onStage?.invoke(Stage.VALIDATING)
+   require(c.responseCode==200&&c.inputStream.bufferedReader().use{it.readText()}=="GAUGE_OK"){"O Gauge recusou a atualização. Confira a tela do aparelho."}
+   onStage?.invoke(Stage.DONE)
+   return "Gravação confirmada. Aguarde o reinício e confira a versão."
+  }finally{c.disconnect()}
+ }
+}

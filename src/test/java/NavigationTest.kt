@@ -10,7 +10,7 @@ import org.robolectric.annotation.Config
 class NavigationTest {
  @get:Rule val ui=createAndroidComposeRule<Main>()
  @Test fun tabs(){
- for(s in listOf("Gauge","Firmware","Perfis","Painel","Gauge","Painel")){ui.onNodeWithText(s).performClick();ui.waitForIdle()}
+ for(s in listOf("Gauge","Firmware","Perfis","Painel","Gauge","Painel")){ui.onNodeWithContentDescription(s).performClick();ui.waitForIdle()}
  }
  @Test fun pages(){
  for(i in (2..10).toList()+1){

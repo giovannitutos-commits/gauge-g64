@@ -18,8 +18,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import io.github.itshedimisawi.vitro.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -453,7 +455,7 @@ class Main:Base(){
   if(absoluteBlack)darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black,error=Color(0xffffb4ab),onError=Color(0xff690005))
   else darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color(0xff12110f),surface=Color(0xff191714),surfaceContainer=Color(0xff211e1a),surfaceContainerHigh=Color(0xff2b2722),error=Color(0xffffb4ab),onError=Color(0xff690005))
  } else lightColorScheme(primary=Color(0xff8b5000),onPrimary=Color.White,primaryContainer=Color(0xffffddb8),onPrimaryContainer=Color(0xff2d1600),secondary=Color(0xff65558f),onSecondary=Color.White,secondaryContainer=Color(0xffe9ddff),onSecondaryContainer=Color(0xff211247),tertiary=Color(0xff80546f),onTertiary=Color.White,background=Color(0xfffaf7f1),surface=Color(0xfffff9f2),surfaceContainer=Color(0xfff0ebe3),surfaceContainerHigh=Color(0xffe7e1d8),error=Color(0xffba1a1a),onError=Color.White)
- MaterialExpressiveTheme(colorScheme=scheme){Screen()}
+ MaterialExpressiveTheme(colorScheme=scheme){CompositionLocalProvider(LocalGlassDarkTheme provides darkTheme){Screen()}}
  }}
  @Composable fun title(s:String){Text(s,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp,bottom=4.dp))}
  @Composable fun tile(icon:ImageVector,name:String,value:String="",click:()->Unit){
@@ -586,6 +588,7 @@ class Main:Base(){
  fun valid():Boolean=try{validate();true}catch(e:Exception){note("Confira as escalas e os limites. Mantenha ao menos uma tela visível.");false}
  @Composable fun Screen(){
  val v=rev
+ val backdrop=rememberGlassBackdrop()
  LaunchedEffect(tab){if(tab==1||tab==3)refreshWifi()}
  val heading=sheet
  if(heading!=null){
@@ -617,7 +620,7 @@ class Main:Base(){
        Text("Fundo preto puro no tema escuro. O tema claro não muda.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
        title("Dock")
        segments(listOf("Sólida","Glass"),if(dockGlass)1 else 0){dockGlass=it==1;getPreferences(0).edit().putBoolean("dock_glass",dockGlass).apply()}
-       Text("Glass deixa a dock translúcida, como vidro, com o conteúdo passando por trás dela ao rolar a tela.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       Text("Glass usa a biblioteca Vitro (Liquid Glass): a dock vira vidro de verdade, com desfoque e refração do conteúdo que passa por trás ao rolar a tela.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
      }
    }
    return
@@ -630,13 +633,13 @@ class Main:Base(){
  })}) {pad->
  Box(Modifier.fillMaxSize()){
  val i=tab;key(i,page){
- Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(start=18.dp,end=18.dp,top=10.dp,bottom=96.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+ Column(Modifier.padding(pad).fillMaxSize().glassBackdrop(backdrop).background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(start=18.dp,end=18.dp,top=10.dp,bottom=96.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
  Text(listOf("Meu painel","Conexão e ajustes","Meus perfis","Firmware")[i],style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
  when(i){0->Editor(v);1->Device(v);2->Profiles();else->Firmware()}
  }}
  Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp),contentAlignment=Alignment.Center){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
-   Surface(modifier=Modifier.weight(1f),shape=RoundedCornerShape(percent=50),color=if(dockGlass)MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha=0.45f) else MaterialTheme.colorScheme.surfaceContainerHigh,border=if(dockGlass)androidx.compose.foundation.BorderStroke(1.dp,MaterialTheme.colorScheme.onSurface.copy(alpha=0.18f)) else null,shadowElevation=if(dockGlass)2.dp else 8.dp,tonalElevation=if(dockGlass)0.dp else 3.dp){
+   Box(Modifier.weight(1f).then(if(dockGlass)Modifier.glassEffect(backdrop,Glass.Regular.interactive()) else Modifier.shadow(8.dp,RoundedCornerShape(percent=50)).background(MaterialTheme.colorScheme.surfaceContainerHigh,RoundedCornerShape(percent=50)))){
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal=6.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
      tabs.forEachIndexed{i,t->
       val sel=tab==i
@@ -649,13 +652,19 @@ class Main:Base(){
      }
     }
    }
-   if(tab!=3)FloatingActionButton(
-    onClick={if(!busy&&!working)confirmSendToGauge()},
-    modifier=Modifier.size(52.dp),
-    shape=CircleShape,
-    containerColor=MaterialTheme.colorScheme.primary,
-    contentColor=MaterialTheme.colorScheme.onPrimary
-   ){if(busy)CircularProgressIndicator(Modifier.size(22.dp),color=MaterialTheme.colorScheme.onPrimary)else Icon(Icons.Rounded.Send,"Enviar ao Gauge")}
+   if(tab!=3){
+    if(dockGlass){
+     Box(Modifier.size(52.dp).glassEffect(backdrop,Glass.Regular.tint(MaterialTheme.colorScheme.primary).interactive(),CircleShape).clickable(enabled=!busy&&!working){confirmSendToGauge()},contentAlignment=Alignment.Center){
+      if(busy)CircularProgressIndicator(Modifier.size(22.dp),color=MaterialTheme.colorScheme.onPrimary)else Icon(Icons.Rounded.Send,"Enviar ao Gauge",tint=MaterialTheme.colorScheme.onPrimary)
+     }
+    }else FloatingActionButton(
+     onClick={if(!busy&&!working)confirmSendToGauge()},
+     modifier=Modifier.size(52.dp),
+     shape=CircleShape,
+     containerColor=MaterialTheme.colorScheme.primary,
+     contentColor=MaterialTheme.colorScheme.onPrimary
+    ){if(busy)CircularProgressIndicator(Modifier.size(22.dp),color=MaterialTheme.colorScheme.onPrimary)else Icon(Icons.Rounded.Send,"Enviar ao Gauge")}
+   }
   }
  }
  }

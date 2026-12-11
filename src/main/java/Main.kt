@@ -294,6 +294,7 @@ class Main:Base(){
  private var tab by mutableIntStateOf(0)
  private var slot by mutableIntStateOf(0)
  private var sheet by mutableStateOf<String?>(null)
+ private var settings by mutableStateOf(false)
  private var options=listOf<String>()
  private var selected=0
  private var choose:(Int)->Unit={}
@@ -435,14 +436,14 @@ class Main:Base(){
  OutlinedTextField(r[k],{val value=it.replace(',','.');if(value.matches(Regex("[-+]?[0-9]*(\\.[0-9]*)?"))){recordUndo();r[k]=value;show(true)}},m,label={Text(name)},singleLine=true,shape=RoundedCornerShape(18.dp),isError=r[k].toFloatOrNull()==null,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Text))}
  @Composable fun segments(labels:List<String>,idx:Int,f:(Int)->Unit){
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){labels.forEachIndexed{i,s->
- ToggleButton(checked=i==idx,onCheckedChange={f(i)},modifier=Modifier.weight(1f).height(48.dp),contentPadding=PaddingValues(4.dp)){Text(s)}
+ Surface(onClick={f(i)},modifier=Modifier.weight(1f).height(48.dp),shape=RoundedCornerShape(percent=50),color=if(i==idx)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,contentColor=if(i==idx)MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface){Box(contentAlignment=Alignment.Center){Text(s)}}
  }}}
  @Composable fun Editor(version:Int){
  val r=row();val tri=r[1]=="1"
  tile(Icons.Rounded.Dashboard,"Tela ${page+1} de 10",names[r[2].toInt()]+if(r[0]=="0")" · Oculta" else ""){pick("Escolher tela",(1..10).map{"$it   "+names[data[it][2].toInt()]+if(data[it][0]=="0")" · Oculta" else ""},page){page=it.coerceIn(0,9);slot=0}}
  Surface(shape=RoundedCornerShape(36.dp),color=MaterialTheme.colorScheme.surfaceContainer){
  Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally){
- AndroidView(factory={Dial().apply{previewPercent=this@Main.previewPercent}},modifier=Modifier.fillMaxWidth().height(214.dp),update={it.previewPercent=previewPercent;it.invalidate()})
+ key(page,tri){AndroidView(factory={Dial().apply{previewPercent=this@Main.previewPercent}},modifier=Modifier.fillMaxWidth().height(214.dp),update={it.previewPercent=previewPercent;it.invalidate()})}
  Text("Prévia simulada — não é leitura ao vivo",color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)
  }}
  Text("Valor de exemplo: ${(previewPercent*100).toInt()}% da escala")
@@ -494,12 +495,6 @@ class Main:Base(){
  toggle("DTC com borda vermelha",h,8)
  toggle("Shift em tela cheia",h,9)
  Text("A cor de destaque muda a cor do mostrador no gauge e exige a firmware com suporte ao tema — envie a atualização OTA mais recente antes de usá-la.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
- title("Aparência")
- Text("Tema do app",fontWeight=FontWeight.SemiBold)
- segments(listOf("Automático","Claro","Escuro"),themeMode){themeMode=it;getPreferences(0).edit().putInt("theme_mode",it).apply();applyIcon()}
- Text("Automático segue o tema do celular. O fundo do ícone muda junto: branco no tema claro, escuro no tema escuro. No automático, o ícone atualiza quando você abre o app.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
- absoluteBlackToggle()
- Text("Fundo preto puro no tema escuro. O tema claro não muda.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
  }
  @Composable fun Profiles(){
  Text("Salve perfis com nomes para alternar entre configurações. O formato de exportação G5 continua compatível.")
@@ -554,26 +549,46 @@ class Main:Base(){
    }
    return
  }
+ if(settings){
+   BackHandler { settings=false }
+   Scaffold(topBar={TopAppBar(title={Text("Configurações",fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={settings=false}){Icon(Icons.Rounded.ArrowBack,"Voltar")}})}){pad->
+     Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+       Text("Configurações do app",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
+       Text("Valem só para este celular. As opções do manômetro (ESP32) ficam na aba Gauge e são enviadas ao enviar o perfil.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       title("Tema do app")
+       segments(listOf("Automático","Claro","Escuro"),themeMode){themeMode=it;getPreferences(0).edit().putInt("theme_mode",it).apply();applyIcon()}
+       Text("Automático segue o tema do celular. O fundo do ícone muda junto: branco no tema claro, escuro no tema escuro. No automático, o ícone atualiza quando você abre o app.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       title("Tela")
+       absoluteBlackToggle()
+       Text("Fundo preto puro no tema escuro. O tema claro não muda.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+     }
+   }
+   return
+ }
  val tabs=listOf("Painel","Gauge","Perfis","Firmware");val icons=listOf(Icons.Rounded.Dashboard,Icons.Rounded.Wifi,Icons.Rounded.Folder,Icons.Rounded.Memory)
  Scaffold(topBar={TopAppBar(title={Text("Gauge Wi-Fi",fontWeight=FontWeight.Bold)},actions={
  IconButton(onClick={undo()},enabled=undoStack.isNotEmpty()){Icon(Icons.Rounded.Undo,"Desfazer última alteração")}
+ IconButton(onClick={settings=true}){Icon(Icons.Rounded.Settings,"Configurações do app")}
  FilledTonalButton(enabled=!working,onClick={tab=1},modifier=Modifier.height(48.dp)){Icon(Icons.Rounded.Wifi,null);Text("  Wi-Fi")}
  })},bottomBar={
- Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=8.dp),contentAlignment=Alignment.Center){
+ Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp),contentAlignment=Alignment.Center){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
    Surface(modifier=Modifier.weight(1f),shape=RoundedCornerShape(percent=50),color=MaterialTheme.colorScheme.surfaceContainerHigh,shadowElevation=8.dp,tonalElevation=3.dp){
-    NavigationBar(containerColor=Color.Transparent,tonalElevation=0.dp){
-     tabs.forEachIndexed{i,t->NavigationBarItem(
-      enabled=!working,selected=tab==i,onClick={tab=i},
-      icon={Icon(icons[i],null)},
-      label={Text(t)},
-      alwaysShowLabel=false
-     )}
+    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal=6.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+     tabs.forEachIndexed{i,t->
+      val sel=tab==i
+      Surface(onClick={if(!working)tab=i},shape=RoundedCornerShape(percent=50),color=if(sel)MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,contentColor=if(sel)MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant){
+       Row(Modifier.padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        Icon(icons[i],t,Modifier.size(22.dp))
+        if(sel)Text(t,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold)
+       }
+      }
+     }
     }
    }
    if(tab!=3)FloatingActionButton(
     onClick={if(!busy&&!working)confirmSendToGauge()},
-    modifier=Modifier.size(56.dp),
+    modifier=Modifier.size(52.dp),
     shape=CircleShape,
     containerColor=MaterialTheme.colorScheme.primary,
     contentColor=MaterialTheme.colorScheme.onPrimary

@@ -2,7 +2,24 @@ plugins {
  id 'com.android.application' version '9.1.1'
  id 'org.jetbrains.kotlin.plugin.compose' version '2.4.0'
 }
+// Assinatura fixa (keystore em base64 no repo) para atualizar o app por cima sem desinstalar.
+def gaugeKeystore = new File(rootDir, 'build/gauge.keystore')
+gaugeKeystore.parentFile.mkdirs()
+gaugeKeystore.bytes = new File(rootDir, 'debug.keystore.b64').text.decodeBase64()
 android {
+ signingConfigs {
+  gauge {
+   storeFile gaugeKeystore
+   storePassword 'gauge-wifi'
+   keyAlias 'gauge'
+   keyPassword 'gauge-wifi'
+   storeType 'PKCS12'
+  }
+ }
+ buildTypes {
+  debug { signingConfig signingConfigs.gauge }
+  release { signingConfig signingConfigs.gauge }
+ }
  namespace 'br.com.gauge.wifi'
  compileSdk 37
  defaultConfig { applicationId 'br.com.gauge.wifi'; minSdk 26; targetSdk 37; versionCode 5; versionName '2.2' }

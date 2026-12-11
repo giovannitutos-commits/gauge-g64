@@ -376,10 +376,28 @@ class Main:Base(){
    }
  }
  private var absoluteBlack by mutableStateOf(false)
+ /** Tema do app: 0 automático (sistema), 1 claro, 2 escuro. O fundo do ícone acompanha o tema efetivo. */
+ private var themeMode by mutableStateOf(0)
+ private fun systemDark()=resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK==android.content.res.Configuration.UI_MODE_NIGHT_YES
+ private fun effectiveDark()=when(themeMode){1->false;2->true;else->systemDark()}
+ /** Troca o ícone do launcher entre fundo claro e fundo escuro (activity-alias), sem matar o app. */
+ private fun applyIcon(){
+  val pm=packageManager
+  val light=android.content.ComponentName(this,"br.com.frenchdiag.gauge.MainLight")
+  val dark=android.content.ComponentName(this,"br.com.frenchdiag.gauge.MainDark")
+  val enable=if(effectiveDark())dark else light
+  val disable=if(effectiveDark())light else dark
+  if(pm.getComponentEnabledSetting(enable)!=PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+   pm.setComponentEnabledSetting(enable,PackageManager.COMPONENT_ENABLED_STATE_ENABLED,PackageManager.DONT_KILL_APP)
+  if(pm.getComponentEnabledSetting(disable)!=PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+   pm.setComponentEnabledSetting(disable,PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP)
+ }
  override fun onCreate(b:Bundle?){
  super.onCreate(b)
  val preferences=getPreferences(0)
  absoluteBlack=preferences.getBoolean("absolute_black",false)
+ themeMode=preferences.getInt("theme_mode",0).coerceIn(0,2)
+ applyIcon()
  deviceProfile=preferences.getString("last_gauge_profile",null)
  previousDeviceProfile=preferences.getString("previous_gauge_profile",null)
  otaText=preferences.getString("ota_text",otaText)?:otaText
@@ -388,7 +406,9 @@ class Main:Base(){
  otaVersionBefore=preferences.getString("ota_version_before",null)
  restoreProfiles()
  enableEdgeToEdge();setContent{
- val scheme=if(isSystemInDarkTheme()){
+ val systemDark=isSystemInDarkTheme()
+ val darkTheme=when(themeMode){1->false;2->true;else->systemDark}
+ val scheme=if(darkTheme){
   if(absoluteBlack)darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black,error=Color(0xffffb4ab),onError=Color(0xff690005))
   else darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color(0xff12110f),surface=Color(0xff191714),surfaceContainer=Color(0xff211e1a),surfaceContainerHigh=Color(0xff2b2722),error=Color(0xffffb4ab),onError=Color(0xff690005))
  } else lightColorScheme(primary=Color(0xff8b5000),onPrimary=Color.White,primaryContainer=Color(0xffffddb8),onPrimaryContainer=Color(0xff2d1600),secondary=Color(0xff65558f),onSecondary=Color.White,secondaryContainer=Color(0xffe9ddff),onSecondaryContainer=Color(0xff211247),tertiary=Color(0xff80546f),onTertiary=Color.White,background=Color(0xfffaf7f1),surface=Color(0xfffff9f2),surfaceContainer=Color(0xfff0ebe3),surfaceContainerHigh=Color(0xffe7e1d8),error=Color(0xffba1a1a),onError=Color.White)
@@ -475,6 +495,9 @@ class Main:Base(){
  toggle("Shift em tela cheia",h,9)
  Text("A cor de destaque muda a cor do mostrador no gauge e exige a firmware com suporte ao tema — envie a atualização OTA mais recente antes de usá-la.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
  title("Aparência")
+ Text("Tema do app",fontWeight=FontWeight.SemiBold)
+ segments(listOf("Automático","Claro","Escuro"),themeMode){themeMode=it;getPreferences(0).edit().putInt("theme_mode",it).apply();applyIcon()}
+ Text("Automático segue o tema do celular. O fundo do ícone muda junto: branco no tema claro, escuro no tema escuro. No automático, o ícone atualiza quando você abre o app.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
  absoluteBlackToggle()
  Text("Fundo preto puro no tema escuro. O tema claro não muda.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
  }

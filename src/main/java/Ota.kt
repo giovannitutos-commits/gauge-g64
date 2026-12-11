@@ -72,4 +72,42 @@ object Ota {
    return "Gravação confirmada. Aguarde o reinício e confira a versão."
   }finally{c.disconnect()}
  }
+
+ /** Imagem de abertura personalizada: 240x240 RGB565, enviada para /splash. */
+ const val splashBytes=240*240*2
+ fun splash(openPath:(String)->HttpURLConnection,b:ByteArray,progress:(Int)->Unit):String{
+  require(b.size==splashBytes){"Imagem inválida para a abertura."}
+  fun conn(path:String)=openPath(path).apply{connectTimeout=6000;readTimeout=120000;instanceFollowRedirects=false;useCaches=false}
+  val info=probe{conn("/ota")}
+  val boundary="Gauge"+UUID.randomUUID().toString().replace("-","")
+  val head=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"splash\"; filename=\"splash.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n").toByteArray()
+  val end=("\r\n--"+boundary+"--\r\n").toByteArray()
+  val c=conn("/splash")
+  try{
+   c.doOutput=true;c.requestMethod="POST"
+   c.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary)
+   c.setRequestProperty("X-Session",info.token);c.setRequestProperty("X-Size",b.size.toString());c.setRequestProperty("X-SHA256",hash(b))
+   c.setFixedLengthStreamingMode(head.size+b.size+end.size)
+   c.outputStream.use{out->
+    out.write(head)
+    var pos=0
+    while(pos<b.size){val n=minOf(16384,b.size-pos);out.write(b,pos,n);pos+=n;progress(pos*100/b.size)}
+    out.write(end)
+   }
+   require(c.responseCode==200&&c.inputStream.bufferedReader().use{it.readText()}=="SPLASH_OK"){"O Gauge recusou a imagem. Confira se a firmware já tem suporte à abertura personalizada."}
+   return "Imagem de abertura salva no Gauge."
+  }finally{c.disconnect()}
+ }
+ fun splashClear(openPath:(String)->HttpURLConnection):String{
+  fun conn(path:String)=openPath(path).apply{connectTimeout=6000;readTimeout=30000;instanceFollowRedirects=false;useCaches=false}
+  val info=probe{conn("/ota")}
+  val c=conn("/splash-clear")
+  try{
+   c.doOutput=true;c.requestMethod="POST"
+   c.setRequestProperty("X-Session",info.token)
+   c.setFixedLengthStreamingMode(0)
+   require(c.responseCode==200&&c.inputStream.bufferedReader().use{it.readText()}=="SPLASH_OK"){"O Gauge recusou voltar à abertura padrão."}
+   return "Abertura padrão (DS) restaurada."
+  }finally{c.disconnect()}
+ }
 }

@@ -15,7 +15,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android platform 35
+      - name: Install Android platform 37
         run: |
           SDKMANAGER=""
           for d in "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" "$ANDROID_SDK_ROOT/cmdline-tools/16.0/bin"; do
@@ -26,11 +26,11 @@ jobs:
           fi
           echo "sdkmanager: $SDKMANAGER"
           test -n "$SDKMANAGER" || { echo "sdkmanager não encontrado em $ANDROID_SDK_ROOT/cmdline-tools"; exit 1; }
-          yes | "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          yes | "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.13'
+          gradle-version: '9.3.1'
       - name: Run tests and build debug APK
         run: gradle testDebugUnitTest assembleDebug --stacktrace
       - name: Upload APK artifact

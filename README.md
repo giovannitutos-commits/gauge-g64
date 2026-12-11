@@ -12,6 +12,7 @@ da release mais recente e instale no celular.
 
 ## Compilar localmente
 
-Abra a pasta no Android Studio (JDK 17, AGP 8.9.2, compileSdk 35)
-e gere o APK debug. O app não foi feito para publicar na Play
-(targetSdk 35).
+Abra a pasta no Android Studio (JDK 17, AGP 9.1.1, Gradle 9.3.1,
+compileSdk/targetSdk 37 — Android 17)
+e gere o APK debug. Esse APK de depuração não é assinado para publicação
+na Play Store.

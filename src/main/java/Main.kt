@@ -216,23 +216,23 @@ class Main:Base(){
  @Composable fun WifiStatusCard(){
    val w=wifiState
    val ok=w?.ok==true
-   Surface(shape=RoundedCornerShape(20.dp),color=if(ok)Color(0xff1d3a12) else MaterialTheme.colorScheme.errorContainer){
+   Surface(shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceContainer){
      Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
       Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-       Icon(if(ok)Icons.Rounded.Wifi else Icons.Rounded.WifiOff,null,tint=if(ok)Color(0xffc0dc0b) else MaterialTheme.colorScheme.onErrorContainer)
-       Text(if(ok)"Conectado à Gauge-Setup" else "Wi-Fi não confirmado",fontWeight=FontWeight.Bold,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer,modifier=Modifier.weight(1f))
+       Icon(if(ok)Icons.Rounded.Wifi else Icons.Rounded.WifiOff,null,tint=if(ok)MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error)
+       Text(if(ok)"Conectado à Gauge-Setup" else "Wi-Fi não confirmado",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface,modifier=Modifier.weight(1f))
        if(wifiChecking)CircularProgressIndicator(Modifier.size(20.dp)) else TextButton(onClick={refreshWifi()},modifier=Modifier.height(48.dp)){Text("Verificar")}
       }
       if(w==null)Text("Toque em Verificar para confirmar a conexão com o gauge.",style=MaterialTheme.typography.bodyMedium)
       else{
-       if(w.ssid!=null)Text("Rede: ${w.ssid}"+(w.signal?.let{" • sinal $it dBm"}?:""),style=MaterialTheme.typography.bodyMedium,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer)
-       else Text("Nome da rede (SSID) não visível — o Android só mostra com a permissão de localização.",style=MaterialTheme.typography.bodyMedium,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer)
-       if(w.ip!=null)Text("IP do celular: ${w.ip}",style=MaterialTheme.typography.bodyMedium,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer)
-       if(w.version!=null&&w.freeBytes!=null)Text("Gauge: ${w.version} • ${w.freeBytes/1024} KiB livres",style=MaterialTheme.typography.bodyMedium,color=if(ok)Color.White else MaterialTheme.colorScheme.onErrorContainer)
-       if(w.problem!=null){Text(w.problem,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onErrorContainer);if(w.hint!=null)Text(w.hint,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onErrorContainer)}
+       if(w.ssid!=null)Text("Rede: ${w.ssid}"+(w.signal?.let{" • sinal $it dBm"}?:""),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       else Text("Nome da rede (SSID) não visível — o Android só mostra com a permissão de localização.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       if(w.ip!=null)Text("IP do celular: ${w.ip}",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       if(w.version!=null&&w.freeBytes!=null)Text("Gauge: ${w.version} • ${w.freeBytes/1024} KiB livres",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       if(w.problem!=null){Text(w.problem,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.error);if(w.hint!=null)Text(w.hint,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}
       }
       if(w?.ssid==null&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED)
-       TextButton(onClick={locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)},modifier=Modifier.height(48.dp)){Text("Permitir localização para ver o SSID")}
+      TextButton(onClick={locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)},modifier=Modifier.height(48.dp)){Text("Permitir localização para ver o SSID")}
      }
    }
  }
@@ -278,7 +278,7 @@ class Main:Base(){
       if(g?.ok==true&&g.freeBytes!=null){
        val free=g.freeBytes
        Text("Instalado no gauge: ${g.version} • ${free/1024} KiB livres")
-       Text(if(bin.size<=free)"✓ O arquivo cabe no gauge." else "✗ Arquivo maior que o espaço livre no gauge.",color=if(bin.size<=free)Color(0xff7fb800) else MaterialTheme.colorScheme.error,fontWeight=FontWeight.SemiBold)
+       Text(if(bin.size<=free)"✓ O arquivo cabe no gauge." else "✗ Arquivo maior que o espaço livre no gauge.",color=if(bin.size<=free)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,fontWeight=FontWeight.SemiBold)
       }else Text("Versão instalada desconhecida — verifique a conexão Wi-Fi antes de enviar.")
      }
     }
@@ -302,6 +302,12 @@ class Main:Base(){
  override fun show(keep:Boolean){rev++;save()}
  private fun ask(s:String,f:()->Unit){action=f;question=s}
  private fun pick(s:String,o:List<String>,i:Int,f:(Int)->Unit){options=o;selected=i;choose=f;sheet=s}
+ private fun confirmSendToGauge(){
+  if(valid())ask("Gravar as dez telas e as preferências no Gauge conectado?\n\n${summarizeProfileChanges(deviceProfile,pack(),names.toList())}"){
+   tab=1
+   sync(true)
+  }
+ }
  /** Troca de perfil com o gauge (ler/enviar as dez telas) via coroutines com o escopo da Activity, cancelado no onDestroy. Mesma lógica do sync() anterior, sem Thread crua. */
  private fun sync(send:Boolean){
    if(busy)return
@@ -383,9 +389,9 @@ class Main:Base(){
  restoreProfiles()
  enableEdgeToEdge();setContent{
  val scheme=if(isSystemInDarkTheme()){
-  if(absoluteBlack)darkColorScheme(primary=Color(0xffc0dc0b),onPrimary=Color(0xff1c2200),primaryContainer=Color(0xff2e3a0c),onPrimaryContainer=Color(0xffe4f5a0),secondary=Color(0xff5fe1ff),onSecondary=Color(0xff003545),secondaryContainer=Color(0xff12303a),onSecondaryContainer=Color(0xffd6eaff),background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black,error=Color(0xffff8a80),onError=Color(0xff4c0000))
-  else darkColorScheme(primary=Color(0xffc0dc0b),onPrimary=Color(0xff1c2200),primaryContainer=Color(0xff2e3a0c),onPrimaryContainer=Color(0xffe4f5a0),secondary=Color(0xff5fe1ff),onSecondary=Color(0xff003545),secondaryContainer=Color(0xff12303a),onSecondaryContainer=Color(0xffd6eaff),background=Color(0xff0a0e08),surface=Color(0xff101410),surfaceContainer=Color(0xff1a2118),surfaceContainerHigh=Color(0xff242e22),error=Color(0xffff8a80),onError=Color(0xff4c0000))
- } else lightColorScheme(primary=Color(0xff5c7300),onPrimary=Color.White,primaryContainer=Color(0xffd9ec8a),onPrimaryContainer=Color(0xff2e3a0c),secondary=Color(0xff006781),onSecondary=Color.White,secondaryContainer=Color(0xffd6eaff),onSecondaryContainer=Color(0xff122d42),background=Color(0xfff6f8ec),surface=Color.White,surfaceContainer=Color(0xffeef2e2),surfaceContainerHigh=Color(0xffe4e9d2))
+  if(absoluteBlack)darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color.Black,surface=Color.Black,surfaceVariant=Color.Black,surfaceDim=Color.Black,surfaceContainerLowest=Color.Black,surfaceContainerLow=Color.Black,surfaceContainer=Color.Black,surfaceContainerHigh=Color.Black,error=Color(0xffffb4ab),onError=Color(0xff690005))
+  else darkColorScheme(primary=Color(0xffffc27a),onPrimary=Color(0xff402400),primaryContainer=Color(0xff62401d),onPrimaryContainer=Color(0xffffdfb8),secondary=Color(0xffd0bcff),onSecondary=Color(0xff36275d),secondaryContainer=Color(0xff4d3d73),onSecondaryContainer=Color(0xffe9ddff),tertiary=Color(0xffefb8cf),onTertiary=Color(0xff492536),background=Color(0xff12110f),surface=Color(0xff191714),surfaceContainer=Color(0xff211e1a),surfaceContainerHigh=Color(0xff2b2722),error=Color(0xffffb4ab),onError=Color(0xff690005))
+ } else lightColorScheme(primary=Color(0xff8b5000),onPrimary=Color.White,primaryContainer=Color(0xffffddb8),onPrimaryContainer=Color(0xff2d1600),secondary=Color(0xff65558f),onSecondary=Color.White,secondaryContainer=Color(0xffe9ddff),onSecondaryContainer=Color(0xff211247),tertiary=Color(0xff80546f),onTertiary=Color.White,background=Color(0xfffaf7f1),surface=Color(0xfffff9f2),surfaceContainer=Color(0xfff0ebe3),surfaceContainerHigh=Color(0xffe7e1d8),error=Color(0xffba1a1a),onError=Color.White)
  MaterialExpressiveTheme(colorScheme=scheme){Screen()}
  }}
  @Composable fun title(s:String){Text(s,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp,bottom=4.dp))}
@@ -414,10 +420,10 @@ class Main:Base(){
  @Composable fun Editor(version:Int){
  val r=row();val tri=r[1]=="1"
  tile(Icons.Rounded.Dashboard,"Tela ${page+1} de 10",names[r[2].toInt()]+if(r[0]=="0")" · Oculta" else ""){pick("Escolher tela",(1..10).map{"$it   "+names[data[it][2].toInt()]+if(data[it][0]=="0")" · Oculta" else ""},page){page=it.coerceIn(0,9);slot=0}}
- Surface(shape=RoundedCornerShape(36.dp),color=Color(0xff101820)){
+ Surface(shape=RoundedCornerShape(36.dp),color=MaterialTheme.colorScheme.surfaceContainer){
  Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally){
  AndroidView(factory={Dial().apply{previewPercent=this@Main.previewPercent}},modifier=Modifier.fillMaxWidth().height(214.dp),update={it.previewPercent=previewPercent;it.invalidate()})
- Text("Prévia simulada — não é leitura ao vivo",color=Color(0xffc2d6e6),style=MaterialTheme.typography.labelMedium)
+ Text("Prévia simulada — não é leitura ao vivo",color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelMedium)
  }}
  Text("Valor de exemplo: ${(previewPercent*100).toInt()}% da escala")
  Slider(value=previewPercent,onValueChange={previewPercent=it},valueRange=0f..1f,steps=9)
@@ -530,15 +536,28 @@ class Main:Base(){
  IconButton(onClick={undo()},enabled=undoStack.isNotEmpty()){Icon(Icons.Rounded.Undo,"Desfazer última alteração")}
  FilledTonalButton(enabled=!working,onClick={tab=1},modifier=Modifier.height(48.dp)){Icon(Icons.Rounded.Wifi,null);Text("  Wi-Fi")}
  })},bottomBar={
- /** Dock flutuante: barra destacada do fundo, cantos arredondados, sombra, margens nas laterais e embaixo. O Scaffold mede a altura do dock (com as margens) e reserva o espaço no padding do conteúdo, então nada fica escondido atrás dele. */
- Box(Modifier.padding(start=16.dp,end=16.dp,bottom=16.dp)){
- Surface(shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surfaceContainerHigh,shadowElevation=6.dp,tonalElevation=3.dp){
- Column{
- if(tab!=3)Button(onClick={if(valid())ask("Gravar as dez telas e as preferências no Gauge conectado?\n\n${summarizeProfileChanges(deviceProfile,pack(),names.toList())}"){tab=1;sync(true)}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(start=14.dp,end=14.dp,top=12.dp).height(52.dp)){
- if(busy)CircularProgressIndicator(Modifier.size(22.dp))else Icon(Icons.Rounded.Send,null);Text(if(busy)"   Aguarde…" else "   Enviar ao Gauge")}
- NavigationBar(containerColor=Color.Transparent,tonalElevation=0.dp,modifier=Modifier.padding(bottom=4.dp)){tabs.forEachIndexed{i,t->NavigationBarItem(enabled=!working,selected=tab==i,onClick={tab=i},icon={Icon(icons[i],null)},label={Text(t)})}}
+ Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=8.dp),contentAlignment=Alignment.Center){
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
+   Surface(modifier=Modifier.weight(1f),shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surfaceContainerHigh,shadowElevation=8.dp,tonalElevation=3.dp){
+    NavigationBar(containerColor=Color.Transparent,tonalElevation=0.dp){
+     tabs.forEachIndexed{i,t->NavigationBarItem(
+      enabled=!working,selected=tab==i,onClick={tab=i},
+      icon={Icon(icons[i],null)},
+      label={Text(t)},
+      alwaysShowLabel=false
+     )}
+    }
+   }
+   if(tab!=3)FloatingActionButton(
+    onClick={if(!busy&&!working)confirmSendToGauge()},
+    modifier=Modifier.size(56.dp),
+    shape=RoundedCornerShape(20.dp),
+    containerColor=MaterialTheme.colorScheme.primary,
+    contentColor=MaterialTheme.colorScheme.onPrimary
+   ){if(busy)CircularProgressIndicator(Modifier.size(22.dp),color=MaterialTheme.colorScheme.onPrimary)else Icon(Icons.Rounded.Send,"Enviar ao Gauge")}
+  }
  }
- }}} ) {pad->
+}) {pad->
  val i=tab;key(i,page){
  Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
  Text(listOf("Meu painel","Conexão e ajustes","Meus perfis","Firmware")[i],style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)

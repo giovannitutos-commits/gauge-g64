@@ -1,15 +1,13 @@
 plugins {
- id 'com.android.application' version '8.9.2'
- id 'org.jetbrains.kotlin.android' version '2.1.21'
- id 'org.jetbrains.kotlin.plugin.compose' version '2.1.21'
+ id 'com.android.application' version '9.1.1'
+ id 'org.jetbrains.kotlin.plugin.compose' version '2.4.0'
 }
 android {
  namespace 'br.com.frenchdiag.gauge'
- compileSdk 35
- defaultConfig { applicationId 'br.com.frenchdiag.gauge.ota'; minSdk 26; targetSdk 35; versionCode 4; versionName '2.1' }
+ compileSdk 37
+ defaultConfig { applicationId 'br.com.frenchdiag.gauge.ota'; minSdk 26; targetSdk 37; versionCode 5; versionName '2.2' }
  buildFeatures { compose true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
- kotlinOptions { jvmTarget='17' }
 }
 dependencies {
  implementation platform('androidx.compose:compose-bom:2025.08.01')

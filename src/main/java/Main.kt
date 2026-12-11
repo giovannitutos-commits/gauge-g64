@@ -1,5 +1,5 @@
 @file:OptIn(ExperimentalMaterial3Api::class,ExperimentalMaterial3ExpressiveApi::class)
-package br.com.frenchdiag.gauge
+package br.com.gauge.wifi
 import android.Manifest
 import android.os.Bundle
 import android.content.Intent
@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -186,6 +187,43 @@ class Main:Base(){
     otaText=result;working=false;window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     if(otaOperation)getPreferences(0).edit().putString("ota_text",otaText).putString("ota_stage",otaStage).putBoolean("ota_done",otaDone).putString("ota_version_before",otaVersionBefore).apply()
    }
+ }
+ private var splashBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
+ private val splashPicker=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){uri->
+   if(uri!=null){
+    task{
+     val src=contentResolver.openInputStream(uri)!!.use{android.graphics.BitmapFactory.decodeStream(it)}
+     require(src!=null){"Não foi possível ler essa imagem."}
+     val side=minOf(src.width,src.height)
+     val cropped=android.graphics.Bitmap.createBitmap(src,(src.width-side)/2,(src.height-side)/2,side,side)
+     val scaled=android.graphics.Bitmap.createScaledBitmap(cropped,240,240,true)
+     runOnUiThread{splashBitmap=scaled}
+     "Imagem pronta. Confira a prévia redonda e envie ao Gauge."
+    }
+   }
+ }
+ private fun splashBytes(bmp:android.graphics.Bitmap):ByteArray{
+  val out=ByteArray(Ota.splashBytes);var p=0
+  for(y in 0 until 240)for(x in 0 until 240){
+   val c=bmp.getPixel(x,y)
+   val v=((c shr 16 and 0xf8) shl 8) or ((c shr 8 and 0xfc) shl 3) or (c and 0xf8 shr 3)
+   out[p++]=(v and 0xff).toByte();out[p++]=(v shr 8).toByte()
+  }
+  return out
+ }
+ private fun sendSplash(clear:Boolean){
+  if(busy||working)return
+  busy=true;status=if(clear)"Restaurando abertura padrão…" else "Enviando imagem de abertura…"
+  uiScope.launch{
+   val result=try{withContext(Dispatchers.IO){
+    val cm=getSystemService(android.net.ConnectivityManager::class.java)
+    val wifi=gaugeNetwork(cm)?:throw IllegalArgumentException("Conecte ao Wi-Fi Gauge-Setup.")
+    val openPath={path:String->wifi.openConnection(java.net.URL(Ota.gaugeHost+path)) as java.net.HttpURLConnection}
+    if(clear)Ota.splashClear(openPath)
+    else Ota.splash(openPath,splashBytes(splashBitmap!!)){p->runOnUiThread{status="Enviando imagem de abertura… $p%"}}
+   }}catch(e:IllegalArgumentException){e.message?:"Imagem recusada."}catch(e:Exception){"Sem confirmação. Confira o visor do gauge e a rede Wi-Fi."}
+   status=result;busy=false;show(false)
+  }
  }
  private val filePicker=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){uri->
    if(uri!=null){
@@ -384,8 +422,8 @@ class Main:Base(){
  /** Troca o ícone do launcher entre fundo claro e fundo escuro (activity-alias), sem matar o app. */
  private fun applyIcon(){
   val pm=packageManager
-  val light=android.content.ComponentName(this,"br.com.frenchdiag.gauge.MainLight")
-  val dark=android.content.ComponentName(this,"br.com.frenchdiag.gauge.MainDark")
+  val light=android.content.ComponentName(this,"br.com.gauge.wifi.MainLight")
+  val dark=android.content.ComponentName(this,"br.com.gauge.wifi.MainDark")
   val enable=if(effectiveDark())dark else light
   val disable=if(effectiveDark())light else dark
   if(pm.getComponentEnabledSetting(enable)!=PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
@@ -495,6 +533,20 @@ class Main:Base(){
  toggle("DTC com borda vermelha",h,8)
  toggle("Shift em tela cheia",h,9)
  Text("A cor de destaque muda a cor do mostrador no gauge e exige a firmware com suporte ao tema — envie a atualização OTA mais recente antes de usá-la.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+ title("Imagem de abertura")
+ Text("Foto ou logo que aparece em tela cheia quando o gauge liga, no lugar da abertura DS. A imagem é cortada em quadrado pelo centro e reduzida para 240×240; as bordas fora do círculo não aparecem. Exige a firmware com suporte à abertura personalizada e a opção Abertura DS ligada.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+ val bmp=splashBitmap
+ if(bmp!=null){
+  Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){
+   Image(bmp.asImageBitmap(),"Prévia da imagem de abertura",Modifier.size(180.dp).clip(CircleShape))
+  }
+ }
+ Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+  Button(onClick={splashPicker.launch(arrayOf("image/*"))},enabled=!busy&&!working,modifier=Modifier.weight(1f).height(52.dp)){Text("Escolher imagem")}
+  Button(onClick={ask("Enviar esta imagem como abertura do Gauge? Ela substitui a imagem personalizada anterior."){sendSplash(false)}},enabled=bmp!=null&&!busy&&!working&&wifiState?.ok==true,modifier=Modifier.weight(1f).height(52.dp)){Text("Enviar ao Gauge")}
+ }
+ if(bmp!=null&&wifiState?.ok!=true)Text("Para enviar, conecte ao Wi-Fi Gauge-Setup e confira o cartão de status acima.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+ TextButton(onClick={ask("Voltar à abertura padrão (DS) e apagar a imagem personalizada do Gauge?"){sendSplash(true)}},enabled=!busy&&!working&&wifiState?.ok==true){Text("Voltar à abertura padrão")}
  }
  @Composable fun Profiles(){
  Text("Salve perfis com nomes para alternar entre configurações. O formato de exportação G5 continua compatível.")

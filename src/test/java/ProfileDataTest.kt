@@ -1,4 +1,4 @@
-package br.com.frenchdiag.gauge
+package br.com.gauge.wifi
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

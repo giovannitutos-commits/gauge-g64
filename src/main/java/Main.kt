@@ -333,6 +333,7 @@ class Main:Base(){
  private var slot by mutableIntStateOf(0)
  private var sheet by mutableStateOf<String?>(null)
  private var settings by mutableStateOf(false)
+ private var dockGlass by mutableStateOf(false)
  private var options=listOf<String>()
  private var selected=0
  private var choose:(Int)->Unit={}
@@ -436,6 +437,7 @@ class Main:Base(){
  val preferences=getPreferences(0)
  absoluteBlack=preferences.getBoolean("absolute_black",false)
  themeMode=preferences.getInt("theme_mode",0).coerceIn(0,2)
+ dockGlass=preferences.getBoolean("dock_glass",false)
  applyIcon()
  deviceProfile=preferences.getString("last_gauge_profile",null)
  previousDeviceProfile=preferences.getString("previous_gauge_profile",null)
@@ -613,6 +615,9 @@ class Main:Base(){
        title("Tela")
        absoluteBlackToggle()
        Text("Fundo preto puro no tema escuro. O tema claro não muda.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       title("Dock")
+       segments(listOf("Sólida","Glass"),if(dockGlass)1 else 0){dockGlass=it==1;getPreferences(0).edit().putBoolean("dock_glass",dockGlass).apply()}
+       Text("Glass deixa a dock translúcida, como vidro, com o conteúdo passando por trás dela ao rolar a tela.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
      }
    }
    return
@@ -622,14 +627,20 @@ class Main:Base(){
  IconButton(onClick={undo()},enabled=undoStack.isNotEmpty()){Icon(Icons.Rounded.Undo,"Desfazer última alteração")}
  IconButton(onClick={settings=true}){Icon(Icons.Rounded.Settings,"Configurações do app")}
  FilledTonalButton(enabled=!working,onClick={tab=1},modifier=Modifier.height(48.dp)){Icon(Icons.Rounded.Wifi,null);Text("  Wi-Fi")}
- })},bottomBar={
- Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp),contentAlignment=Alignment.Center){
+ })}) {pad->
+ Box(Modifier.fillMaxSize()){
+ val i=tab;key(i,page){
+ Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(start=18.dp,end=18.dp,top=10.dp,bottom=96.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+ Text(listOf("Meu painel","Conexão e ajustes","Meus perfis","Firmware")[i],style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
+ when(i){0->Editor(v);1->Device(v);2->Profiles();else->Firmware()}
+ }}
+ Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp),contentAlignment=Alignment.Center){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
-   Surface(modifier=Modifier.weight(1f),shape=RoundedCornerShape(percent=50),color=MaterialTheme.colorScheme.surfaceContainerHigh,shadowElevation=8.dp,tonalElevation=3.dp){
+   Surface(modifier=Modifier.weight(1f),shape=RoundedCornerShape(percent=50),color=if(dockGlass)MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha=0.45f) else MaterialTheme.colorScheme.surfaceContainerHigh,border=if(dockGlass)androidx.compose.foundation.BorderStroke(1.dp,MaterialTheme.colorScheme.onSurface.copy(alpha=0.18f)) else null,shadowElevation=if(dockGlass)2.dp else 8.dp,tonalElevation=if(dockGlass)0.dp else 3.dp){
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal=6.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
      tabs.forEachIndexed{i,t->
       val sel=tab==i
-      Surface(onClick={if(!working)tab=i},shape=RoundedCornerShape(percent=50),color=if(sel)MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,contentColor=if(sel)MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant){
+      Surface(onClick={if(!working)tab=i},shape=RoundedCornerShape(percent=50),color=if(sel)MaterialTheme.colorScheme.secondaryContainer.copy(alpha=if(dockGlass)0.85f else 1f) else Color.Transparent,contentColor=if(sel)MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant){
        Row(Modifier.padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
         Icon(icons[i],t,Modifier.size(22.dp))
         if(sel)Text(t,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold)
@@ -647,12 +658,8 @@ class Main:Base(){
    ){if(busy)CircularProgressIndicator(Modifier.size(22.dp),color=MaterialTheme.colorScheme.onPrimary)else Icon(Icons.Rounded.Send,"Enviar ao Gauge")}
   }
  }
-}) {pad->
- val i=tab;key(i,page){
- Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
- Text(listOf("Meu painel","Conexão e ajustes","Meus perfis","Firmware")[i],style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
- when(i){0->Editor(v);1->Device(v);2->Profiles();else->Firmware()}
- }}}
+ }
+}
  question?.let{AlertDialog(onDismissRequest={question=null},title={Text("Confirmar")},text={Text(it)},confirmButton={Button(onClick={question=null;action()}){Text("Continuar")}},dismissButton={TextButton(onClick={question=null}){Text("Cancelar")}})}
  comparisonText?.let{diff->AlertDialog(
   onDismissRequest={comparisonText=null},

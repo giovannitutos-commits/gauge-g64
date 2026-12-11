@@ -185,6 +185,7 @@ public abstract class Base extends androidx.activity.ComponentActivity {
   }
   class Dial extends View {
     float previewPercent = .6f;
+    boolean triMode;
     Dial() { super(Base.this); }
     protected void onDraw(Canvas c) {
       float z = getHeight() / 240f;
@@ -194,7 +195,7 @@ public abstract class Base extends androidx.activity.ComponentActivity {
       c.drawCircle(120, 120, 119, p);
       p.setTextAlign(Paint.Align.CENTER);
       p.setTypeface(Typeface.DEFAULT_BOLD);
-      boolean tri = row()[1].equals("1");
+      boolean tri = triMode;
       if (tri) {
         p.setColor(Color.DKGRAY);
         c.drawLine(120, 120, 120, 10, p);

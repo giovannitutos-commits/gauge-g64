@@ -388,7 +388,6 @@ class Main:Base(){
  } else lightColorScheme(primary=Color(0xff5c7300),onPrimary=Color.White,primaryContainer=Color(0xffd9ec8a),onPrimaryContainer=Color(0xff2e3a0c),secondary=Color(0xff006781),onSecondary=Color.White,secondaryContainer=Color(0xffd6eaff),onSecondaryContainer=Color(0xff122d42),background=Color(0xfff6f8ec),surface=Color.White,surfaceContainer=Color(0xffeef2e2),surfaceContainerHigh=Color(0xffe4e9d2))
  MaterialExpressiveTheme(colorScheme=scheme){Screen()}
  }}
- }
  @Composable fun title(s:String){Text(s,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp,bottom=4.dp))}
  @Composable fun tile(icon:ImageVector,name:String,value:String="",click:()->Unit){
  Surface(onClick=click,shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surfaceContainer,modifier=Modifier.heightIn(min=56.dp)){

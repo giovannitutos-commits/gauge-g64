@@ -1,4 +1,4 @@
-package br.com.frenchdiag.gauge
+package br.com.gauge.wifi
 import java.net.HttpURLConnection
 import java.security.MessageDigest
 import java.io.*

@@ -42,6 +42,12 @@ public abstract class Base extends androidx.activity.ComponentActivity {
     return b.toString();
   }
   void load(String s) {
+    load(s, true);
+  }
+  void loadDraft(String s) {
+    load(s, false);
+  }
+  private void load(String s, boolean checkValues) {
     String[] lines = s.trim().split("\\n");
     if (lines.length != 11)
       throw new IllegalArgumentException();
@@ -76,11 +82,13 @@ public abstract class Base extends androidx.activity.ComponentActivity {
       throw new IllegalArgumentException();
     String[][] old = data;
     data = t;
-    try {
-      validate();
-    } catch (RuntimeException e) {
-      data = old;
-      throw e;
+    if (checkValues) {
+      try {
+        validate();
+      } catch (RuntimeException e) {
+        data = old;
+        throw e;
+      }
     }
   }
   int num(String s) { return Integer.parseInt(s); }
@@ -120,8 +128,8 @@ public abstract class Base extends androidx.activity.ComponentActivity {
   public void onCreate(Bundle b) {
     super.onCreate(b);
     try {
-      load(getPreferences(0).getString("draft",
-                                       read(getAssets().open("default.txt"))));
+      loadDraft(getPreferences(0).getString("draft",
+                                            read(getAssets().open("default.txt"))));
     } catch (Exception e) {
       try {
         load(read(getAssets().open("default.txt")));
@@ -134,15 +142,11 @@ public abstract class Base extends androidx.activity.ComponentActivity {
     show(false);
   }
   void save() {
-    try {
-      validate();
-      getPreferences(0)
-          .edit()
-          .putString("draft", pack())
-          .putInt("page", page)
-          .apply();
-    } catch (Exception ignored) {
-    }
+    getPreferences(0)
+        .edit()
+        .putString("draft", pack())
+        .putInt("page", page)
+        .apply();
   }
   protected void onPause() {
     save();
@@ -180,6 +184,7 @@ public abstract class Base extends androidx.activity.ComponentActivity {
     }
   }
   class Dial extends View {
+    float previewPercent = .6f;
     Dial() { super(Base.this); }
     protected void onDraw(Canvas c) {
       float z = getHeight() / 240f;
@@ -253,7 +258,8 @@ public abstract class Base extends androidx.activity.ComponentActivity {
         String v = "—";
         try {
           v = String.format("%.1f",
-                            .4 * val(row()[k + 1]) + .6 * val(row()[k + 2]));
+                            (1 - previewPercent) * val(row()[k + 1]) +
+                                previewPercent * val(row()[k + 2]));
         } catch (Exception ignored) {
         }
         p.setTextSize(big ? 38 : 21);

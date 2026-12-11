@@ -31,8 +31,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.13'
-      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Run tests and build debug APK
+        run: gradle testDebugUnitTest assembleDebug --stacktrace
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

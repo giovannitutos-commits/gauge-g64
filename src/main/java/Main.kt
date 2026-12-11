@@ -561,7 +561,7 @@ class Main:Base(){
  })},bottomBar={
  Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=8.dp),contentAlignment=Alignment.Center){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
-   Surface(modifier=Modifier.weight(1f),shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surfaceContainerHigh,shadowElevation=8.dp,tonalElevation=3.dp){
+   Surface(modifier=Modifier.weight(1f),shape=RoundedCornerShape(percent=50),color=MaterialTheme.colorScheme.surfaceContainerHigh,shadowElevation=8.dp,tonalElevation=3.dp){
     NavigationBar(containerColor=Color.Transparent,tonalElevation=0.dp){
      tabs.forEachIndexed{i,t->NavigationBarItem(
       enabled=!working,selected=tab==i,onClick={tab=i},
@@ -574,7 +574,7 @@ class Main:Base(){
    if(tab!=3)FloatingActionButton(
     onClick={if(!busy&&!working)confirmSendToGauge()},
     modifier=Modifier.size(56.dp),
-    shape=RoundedCornerShape(20.dp),
+    shape=CircleShape,
     containerColor=MaterialTheme.colorScheme.primary,
     contentColor=MaterialTheme.colorScheme.onPrimary
    ){if(busy)CircularProgressIndicator(Modifier.size(22.dp),color=MaterialTheme.colorScheme.onPrimary)else Icon(Icons.Rounded.Send,"Enviar ao Gauge")}

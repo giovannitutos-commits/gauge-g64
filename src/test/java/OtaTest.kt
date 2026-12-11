@@ -58,11 +58,11 @@ class OtaTest {
   }
   try{
    val open={URL("http://127.0.0.1:"+server.localPort+"/ota").openConnection() as HttpURLConnection}
-   assertTrue(Ota.transfer(open,null){}.contains("G6.0"))
+   assertTrue(Ota.transfer(open,null,progress={}).contains("G6.0"))
    var progress=0
-   assertTrue(Ota.transfer(open,b){progress=it}.contains("confirmada"));assertEquals(100,progress)
+   assertTrue(Ota.transfer(open,b,progress={progress=it}).contains("confirmada"));assertEquals(100,progress)
 
-   assertTrue(runCatching{Ota.transfer(open,b){}}.isFailure)
+   assertTrue(runCatching{Ota.transfer(open,b,progress={})}.isFailure)
   }finally{server.close();worker.join(500)}
  }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Gauge" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FAF7F1</item>
+    </style>
+</resources>

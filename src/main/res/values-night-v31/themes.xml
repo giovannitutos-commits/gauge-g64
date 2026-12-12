@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Gauge" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#12110F</item>
+        <item name="android:windowSplashScreenBackground">#12110F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+</resources>
